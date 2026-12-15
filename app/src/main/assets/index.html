@@ -1187,7 +1187,7 @@
     }
     .mode-seg {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       width: 100%;
       background: var(--bg-pill);
       padding: 3px;
@@ -1421,7 +1421,7 @@
 
     .relay-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
       background: var(--bg-soft);
       padding: 4px;
@@ -1645,6 +1645,432 @@
       cursor: pointer;
       z-index: 3;
     }
+
+    /* Dedicated AI Talk Window (Grok-4.7 Multimodal Chat) */
+    .talk-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg-canvas);
+    }
+    .talk-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 12px 6px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .talk-relay-seg {
+      display: inline-flex;
+      background: var(--bg-pill);
+      padding: 2px;
+      border-radius: 10px;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    .talk-relay-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.15s ease;
+    }
+    .talk-relay-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .talk-mini-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      flex-shrink: 0;
+    }
+    .talk-mini-dot.on {
+      background: #16A34A;
+    }
+    .talk-toolbar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .talk-ctx-pill {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .talk-ctx-pill.on {
+      color: var(--text-primary);
+      border-color: rgba(17, 24, 39, 0.25);
+      background: #F8FAFC;
+    }
+    .talk-new-btn {
+      border: 1px solid var(--text-primary);
+      background: var(--text-primary);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .talk-presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .talk-presets::-webkit-scrollbar { display: none; }
+    .talk-preset-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+    .talk-preset-chip.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+    .talk-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .talk-empty {
+      margin: auto 0;
+      padding: 20px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .talk-empty-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .talk-empty-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .talk-empty-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      max-width: 300px;
+    }
+    .talk-starter-grid {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .talk-starter-card {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .talk-starter-card:active { transform: scale(0.985); }
+    .talk-starter-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .talk-starter-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .talk-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 100%;
+    }
+    .talk-msg.user {
+      align-items: flex-end;
+    }
+    .talk-msg.assistant {
+      align-items: flex-start;
+    }
+    .talk-msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+    .talk-bubble-user {
+      max-width: 88%;
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-radius: 16px 16px 4px 16px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .talk-user-imgs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+      justify-content: flex-end;
+    }
+    .talk-user-img {
+      width: 78px;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+    }
+    .talk-bubble-ai {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px 16px 16px 16px;
+      padding: 12px 13px 10px;
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--text-primary);
+      word-break: break-word;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+    .talk-md p { margin: 0 0 8px; }
+    .talk-md p:last-child { margin-bottom: 0; }
+    .talk-md h3, .talk-md h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 10px 0 5px;
+      color: var(--text-primary);
+    }
+    .talk-md ul, .talk-md ol {
+      margin: 4px 0 8px;
+      padding-left: 18px;
+    }
+    .talk-md li { margin: 3px 0; }
+    .talk-md code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: var(--bg-pill);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    .talk-code-wrap {
+      margin: 8px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #F8FAFC;
+    }
+    .talk-code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: #F1F5F9;
+    }
+    .talk-code-copy {
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .talk-code-wrap pre {
+      margin: 0;
+      padding: 9px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .talk-think {
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #F8FAFC;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .talk-think summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+    .talk-think-body {
+      margin-top: 6px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .talk-cursor {
+      display: inline-block;
+      width: 6px;
+      height: 13px;
+      background: var(--text-primary);
+      margin-left: 3px;
+      vertical-align: -2px;
+      border-radius: 1px;
+      animation: talkBlink 0.9s infinite;
+    }
+    @keyframes talkBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.15; }
+    }
+    .talk-ai-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .talk-act-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .talk-act-btn.primary {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+    .talk-dock {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .talk-pending-refs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0;
+    }
+    .talk-pending-refs:empty { display: none; }
+    .talk-ref-item {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .talk-ref-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: pointer;
+    }
+    .talk-ref-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(15, 23, 42, 0.78);
+      color: #FFFFFF;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .talk-send-btn.stop {
+      background: #DC2626;
+    }
+
   </style>
 </head>
 <body>
@@ -1678,12 +2104,56 @@
       <div class="mode-bar">
         <div class="mode-seg">
           <button id="tabModeChat" type="button" class="mode-tab active">对话生图</button>
-          <button id="tabModeInpaint" type="button" class="mode-tab">局部重绘 · 融合</button>
+          <button id="tabModeTalk" type="button" class="mode-tab">AI 对话</button>
+          <button id="tabModeInpaint" type="button" class="mode-tab">局部重绘</button>
         </div>
       </div>
 
       <!-- Main Conversational Task Stream -->
       <main id="chatStream" class="chat-stream"></main>
+
+      <!-- Dedicated AI Talk Window (Grok-4.7 Multimodal Chat) -->
+      <section id="talkView" class="talk-view hidden">
+        <div class="talk-toolbar">
+          <div class="talk-relay-seg" id="talkRelaySeg">
+            <button type="button" class="talk-relay-btn active" data-talk-relay="soon_chat">
+              <span class="talk-mini-dot" id="talkDotSoon"></span>
+              <span>Soon · grok-4.7</span>
+            </button>
+            <button type="button" class="talk-relay-btn" data-talk-relay="s65536_chat">
+              <span class="talk-mini-dot" id="talkDot65536"></span>
+              <span>65535 Heavy · 4.7</span>
+            </button>
+          </div>
+          <div class="talk-toolbar-actions">
+            <button id="btnTalkCtxToggle" type="button" class="talk-ctx-pill on" title="切换是否携带上下文记忆">上下文 开</button>
+            <button id="btnTalkNew" type="button" class="talk-new-btn" title="新开对话">+ 新对话</button>
+          </div>
+        </div>
+
+        <div class="talk-presets" id="talkPresets">
+          <button type="button" class="talk-preset-chip active" data-talk-preset="free">自由对话</button>
+          <button type="button" class="talk-preset-chip" data-talk-preset="reverse">反推提示词</button>
+          <button type="button" class="talk-preset-chip" data-talk-preset="plan">参考图出方案</button>
+          <button type="button" class="talk-preset-chip" data-talk-preset="polish">提示词润色</button>
+        </div>
+
+        <div id="talkStream" class="talk-stream"></div>
+
+        <div id="talkDock" class="talk-dock">
+          <div id="talkPendingRefs" class="talk-pending-refs"></div>
+          <div class="composer-box">
+            <button id="btnTalkAddImg" class="icon-btn" type="button" title="上传参考图">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            </button>
+            <input id="talkImgInput" type="file" accept="image/*" multiple class="hidden" />
+            <textarea id="talkInput" class="composer-input" rows="1" placeholder="输入问题，或发参考图反推提示词 / 出方案..."></textarea>
+            <button id="btnTalkSend" class="send-btn talk-send-btn" type="button" title="发送消息">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
 
       <!-- Standalone Local Inpaint & Fusion Workbench -->
       <section id="inpaintView" class="inpaint-view hidden">
@@ -1960,13 +2430,17 @@
           </div>
           <div class="modal-body">
             <div class="relay-tabs" id="settingsRelayTabs">
-              <button type="button" class="relay-tab-btn active" data-settings-tab="soonstudio">
+              <button type="button" class="relay-tab-btn active" data-settings-tab="soonstudio" style="font-size:11.5px;padding:8px 4px;">
                 <span class="relay-dot" id="tabDotSoon"></span>
                 <span>SoonStudio</span>
               </button>
-              <button type="button" class="relay-tab-btn" data-settings-tab="s65536">
+              <button type="button" class="relay-tab-btn" data-settings-tab="s65536" style="font-size:11.5px;padding:8px 4px;">
                 <span class="relay-dot" id="tabDot65536"></span>
-                <span>65535 · 任务专用</span>
+                <span>65535 生图</span>
+              </button>
+              <button type="button" class="relay-tab-btn" data-settings-tab="s65536_chat" style="font-size:11.5px;padding:8px 4px;">
+                <span class="relay-dot" id="tabDot65536Chat"></span>
+                <span>65535 Grok</span>
               </button>
             </div>
 
@@ -1988,6 +2462,7 @@
               <div class="field-group">
                 <label class="field-label" for="channelGroupInput">渠道分组 (x-studio-channel-group)</label>
                 <input id="channelGroupInput" class="field-input" type="text" value="default" />
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">同一把 Key 同时支持 SoonStudio 生图与 AI 对话（grok-4.7 · /v1/chat/completions）</div>
               </div>
             </div>
 
@@ -2009,7 +2484,25 @@
               </div>
             </div>
 
-            <button id="btnSaveSettings" class="primary-btn" type="button">保存两个中转站设置</button>
+            <!-- 65535 Grok-Heavy Chat Panel -->
+            <div id="settingsPanel65536Chat" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="field-group">
+                <label class="field-label" for="apiKey65536ChatInput">65535 Grok-Heavy 分组 API Key</label>
+                <input id="apiKey65536ChatInput" class="field-input" type="password" placeholder="粘贴 my.65535.space 中 Grok-Heavy 分组的令牌" />
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">控制台：https://my.65535.space/ · 模型广场 → Grok-Heavy 分组</div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="baseUrl65536ChatInput">65535 对话站 Base URL</label>
+                <input id="baseUrl65536ChatInput" class="field-input" type="url" value="https://api.65536.space" />
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">OpenAI 兼容协议：自动请求 <code>/v1/chat/completions</code>（支持流式与多图识图）</div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="model65536ChatInput">默认对话模型 ID</label>
+                <input id="model65536ChatInput" class="field-input" type="text" value="grok-4.7" />
+              </div>
+            </div>
+
+            <button id="btnSaveSettings" class="primary-btn" type="button">保存全部中转站设置</button>
 
             <div class="toggle-row">
               <div>
@@ -2354,7 +2847,8 @@
           activeRelayId: 'soonstudio',
           relays: {
             soonstudio: { baseUrl: 'https://api.soonstudio.ai', apiKey: '', channelGroup: 'default' },
-            s65536: { baseUrl: 'https://task.65536.space', apiKey: '' }
+            s65536: { baseUrl: 'https://task.65536.space', apiKey: '' },
+            s65536_chat: { baseUrl: 'https://api.65536.space', apiKey: '', modelId: 'grok-4.7' }
           }
         }
       };
@@ -2418,6 +2912,11 @@
               s65536: {
                 baseUrl: (savedRelays.s65536 && savedRelays.s65536.baseUrl) || 'https://task.65536.space',
                 apiKey: (savedRelays.s65536 && savedRelays.s65536.apiKey) || ''
+              },
+              s65536_chat: {
+                baseUrl: (savedRelays.s65536_chat && savedRelays.s65536_chat.baseUrl) || 'https://api.65536.space',
+                apiKey: (savedRelays.s65536_chat && savedRelays.s65536_chat.apiKey) || '',
+                modelId: (savedRelays.s65536_chat && savedRelays.s65536_chat.modelId) || 'grok-4.7'
               }
             };
             if (parsed.activeRelayId && RELAYS[parsed.activeRelayId]) {
@@ -2627,10 +3126,27 @@
       }
 
       function renderTopbar() {
-        const session = getActiveSession();
-        document.getElementById('topbarTitle').textContent = session.title;
         const dot = document.getElementById('keyStatusDot');
         const sub = document.getElementById('topbarSubText');
+        if (typeof wbState !== 'undefined' && wbState.activeMode === 'talk' && typeof getActiveTalkSession === 'function') {
+          const ts = getActiveTalkSession();
+          document.getElementById('topbarTitle').textContent = ts ? ts.title : 'AI 对话';
+          const cfg = getTalkRelayMeta(talkState.relayId);
+          const host = hostOfUrl(cfg.baseUrl, cfg.shortName);
+          if ((cfg.apiKey || '').trim()) {
+            dot.className = 'key-dot ready';
+            sub.textContent = `${cfg.shortName} (${host}) · ${cfg.modelId}`;
+          } else if (state.settings.demoMode) {
+            dot.className = 'key-dot ready';
+            sub.textContent = `${cfg.shortName} · ${cfg.modelId} (预览模拟)`;
+          } else {
+            dot.className = 'key-dot';
+            sub.textContent = `${cfg.shortName} · 点击右上角填 Key`;
+          }
+          return;
+        }
+        const session = getActiveSession();
+        document.getElementById('topbarTitle').textContent = session.title;
         const relay = getCurrentRelay();
         const rcfg = getRelayConfig(relay.id);
         const host = hostOfUrl(rcfg.baseUrl, hostOfUrl(relay.defaultBaseUrl, relay.shortName));
@@ -2813,6 +3329,27 @@
 
       function renderSessionList() {
         const el = document.getElementById('sessionList');
+        const newBtn = document.getElementById('btnNewSession');
+        const isTalk = typeof wbState !== 'undefined' && wbState.activeMode === 'talk';
+        if (isTalk && typeof talkState !== 'undefined') {
+          if (newBtn) newBtn.textContent = '+ 新建 AI 对话';
+          el.innerHTML = talkState.sessions.map(s => {
+            const active = s.id === talkState.activeId ? 'active' : '';
+            const turns = Math.floor(s.messages.length / 2);
+            const relayTag = s.relayId === 's65536_chat' ? '65535 Grok-Heavy' : 'SoonStudio';
+            return `
+              <div class="session-item ${active}" data-switch-talk="${s.id}">
+                <div class="session-info">
+                  <div class="session-title">${escapeHtml(s.title)}</div>
+                  <div class="session-meta">${turns} 轮对话 · ${relayTag}</div>
+                </div>
+                <button type="button" class="session-del" data-del-talk="${s.id}" title="删除对话">×</button>
+              </div>
+            `;
+          }).join('');
+          return;
+        }
+        if (newBtn) newBtn.textContent = '+ 新建生图窗口';
         el.innerHTML = state.sessions.map(s => {
           const active = s.id === state.activeSessionId ? 'active' : '';
           const count = s.messages.filter(m => m.role === 'assistant').length;
@@ -3604,17 +4141,28 @@
 
       function switchAppMode(mode) {
         wbState.activeMode = mode;
+        const isChat = mode === 'chat';
+        const isTalk = mode === 'talk';
         const isWb = mode === 'inpaint';
-        document.getElementById('tabModeChat').classList.toggle('active', !isWb);
+        document.getElementById('tabModeChat').classList.toggle('active', isChat);
+        document.getElementById('tabModeTalk').classList.toggle('active', isTalk);
         document.getElementById('tabModeInpaint').classList.toggle('active', isWb);
-        document.getElementById('chatStream').classList.toggle('hidden', isWb);
+        document.getElementById('chatStream').classList.toggle('hidden', !isChat);
+        document.getElementById('talkView').classList.toggle('hidden', !isTalk);
         document.getElementById('inpaintView').classList.toggle('hidden', !isWb);
-        // Hide bottom chat input row in workbench mode, keep paramDrawer usable when toggled
-        document.querySelector('#composerDock .pending-refs').classList.toggle('hidden', isWb);
-        document.querySelector('#composerDock .composer-box').classList.toggle('hidden', isWb);
-        document.getElementById('btnToggleParams').classList.toggle('hidden', isWb);
-        if (!isWb && state.paramsOpen) toggleParamsDrawer(false);
-        renderWorkbench();
+        // Composer dock is visible in chat (full) and inpaint (paramDrawer only), hidden completely in talk mode
+        const dockEl = document.getElementById('composerDock');
+        if (dockEl) dockEl.classList.toggle('hidden', isTalk);
+        if (!isTalk) {
+          document.querySelector('#composerDock .pending-refs').classList.toggle('hidden', isWb);
+          document.querySelector('#composerDock .composer-box').classList.toggle('hidden', isWb);
+          document.getElementById('btnToggleParams').classList.toggle('hidden', isWb);
+        }
+        if ((isChat || isTalk) && state.paramsOpen) toggleParamsDrawer(false);
+        renderTopbar();
+        renderSessionList();
+        if (isWb) renderWorkbench();
+        if (isTalk && typeof renderTalkView === 'function') renderTalkView();
       }
 
       function renderWorkbench() {
@@ -3969,6 +4517,11 @@
         });
 
         function handleNewSession() {
+          if (wbState.activeMode === 'talk') {
+            createAndActivateTalkSession();
+            document.getElementById('sidebarBackdrop').classList.remove('open');
+            return;
+          }
           const s = createSession('新建创作窗口');
           state.sessions.unshift(s);
           state.activeSessionId = s.id;
@@ -3983,6 +4536,18 @@
         document.getElementById('btnQuickNewChat').addEventListener('click', handleNewSession);
 
         document.getElementById('sessionList').addEventListener('click', e => {
+          const delTalk = e.target.closest('[data-del-talk]');
+          if (delTalk) {
+            e.stopPropagation();
+            deleteTalkSession(delTalk.dataset.delTalk);
+            return;
+          }
+          const swTalk = e.target.closest('[data-switch-talk]');
+          if (swTalk) {
+            switchTalkSession(swTalk.dataset.switchTalk);
+            document.getElementById('sidebarBackdrop').classList.remove('open');
+            return;
+          }
           const del = e.target.closest('[data-del-session]');
           if (del) {
             e.stopPropagation();
@@ -4007,32 +4572,42 @@
         });
 
         function switchSettingsTab(tabId) {
-          state.settingsTab = RELAYS[tabId] ? tabId : 'soonstudio';
+          const valid = ['soonstudio', 's65536', 's65536_chat'];
+          state.settingsTab = valid.includes(tabId) ? tabId : 'soonstudio';
           document.querySelectorAll('#settingsRelayTabs [data-settings-tab]').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.settingsTab === state.settingsTab);
           });
           document.getElementById('settingsPanelSoon').classList.toggle('hidden', state.settingsTab !== 'soonstudio');
           document.getElementById('settingsPanel65536').classList.toggle('hidden', state.settingsTab !== 's65536');
+          document.getElementById('settingsPanel65536Chat').classList.toggle('hidden', state.settingsTab !== 's65536_chat');
         }
 
         function openSettingsForRelay(tabId) {
           const soon = getRelayConfig('soonstudio');
           const s65 = getRelayConfig('s65536');
+          const s65c = (state.settings.relays && state.settings.relays.s65536_chat) || { baseUrl: 'https://api.65536.space', apiKey: '', modelId: 'grok-4.7' };
           document.getElementById('apiKeyInput').value = soon.apiKey || '';
           document.getElementById('baseUrlInput').value = soon.baseUrl || 'https://api.soonstudio.ai';
           document.getElementById('channelGroupInput').value = soon.channelGroup || 'default';
           document.getElementById('apiKey65536Input').value = s65.apiKey || '';
           document.getElementById('baseUrl65536Input').value = s65.baseUrl || 'https://task.65536.space';
+          document.getElementById('apiKey65536ChatInput').value = s65c.apiKey || '';
+          document.getElementById('baseUrl65536ChatInput').value = s65c.baseUrl || 'https://api.65536.space';
+          document.getElementById('model65536ChatInput').value = s65c.modelId || 'grok-4.7';
           document.getElementById('tabDotSoon').classList.toggle('on', !!(soon.apiKey || '').trim());
           document.getElementById('tabDot65536').classList.toggle('on', !!(s65.apiKey || '').trim());
+          document.getElementById('tabDot65536Chat').classList.toggle('on', !!(s65c.apiKey || '').trim());
           document.getElementById('toggleDemo').classList.toggle('on', !!state.settings.demoMode);
-          switchSettingsTab(tabId || state.relayId || 'soonstudio');
+          const defaultTab = wbState.activeMode === 'talk'
+            ? (talkState.relayId === 's65536_chat' ? 's65536_chat' : 'soonstudio')
+            : (state.relayId || 'soonstudio');
+          switchSettingsTab(tabId || defaultTab);
           document.getElementById('settingsModal').classList.add('open');
         }
         window.openSettingsForRelay = openSettingsForRelay;
 
         // Settings modal
-        document.getElementById('btnOpenSettings').addEventListener('click', () => openSettingsForRelay(state.relayId));
+        document.getElementById('btnOpenSettings').addEventListener('click', () => openSettingsForRelay());
         document.getElementById('settingsRelayTabs').addEventListener('click', e => {
           const btn = e.target.closest('[data-settings-tab]');
           if (!btn) return;
@@ -4068,12 +4643,18 @@
           s65.apiKey = document.getElementById('apiKey65536Input').value.trim();
           s65.baseUrl = document.getElementById('baseUrl65536Input').value.trim() || 'https://task.65536.space';
 
-          if (soon.apiKey || s65.apiKey) state.settings.demoMode = false;
+          if (!state.settings.relays.s65536_chat) state.settings.relays.s65536_chat = {};
+          state.settings.relays.s65536_chat.apiKey = document.getElementById('apiKey65536ChatInput').value.trim();
+          state.settings.relays.s65536_chat.baseUrl = document.getElementById('baseUrl65536ChatInput').value.trim() || 'https://api.65536.space';
+          state.settings.relays.s65536_chat.modelId = document.getElementById('model65536ChatInput').value.trim() || 'grok-4.7';
+
+          if (soon.apiKey || s65.apiKey || state.settings.relays.s65536_chat.apiKey) state.settings.demoMode = false;
           persistSettings();
           renderTopbar();
           renderParams();
+          if (typeof renderTalkToolbar === 'function') renderTalkToolbar();
           document.getElementById('settingsModal').classList.remove('open');
-          showToast('两个中转站设置已保存');
+          showToast('全部中转站设置已保存');
         });
 
         // Parameter drawer delegation
@@ -4735,6 +5316,7 @@
 
         // Standalone Inpaint Workbench Events
         document.getElementById('tabModeChat').addEventListener('click', () => switchAppMode('chat'));
+        document.getElementById('tabModeTalk').addEventListener('click', () => switchAppMode('talk'));
         document.getElementById('tabModeInpaint').addEventListener('click', () => switchAppMode('inpaint'));
 
         const wbBaseInput = document.getElementById('wbBaseFileInput');
@@ -5065,14 +5647,840 @@
       });
       window.addEventListener('focus', syncNativeTasks);
 
+
+      /* =====================================================================
+         Dedicated AI Talk Window Engine (Grok-4.7 · SoonStudio + 65535 Heavy)
+         ===================================================================== */
+      const TALK_SESSIONS_KEY = 'hhui_talk_sessions_v1';
+      const TALK_PRESETS = {
+        free: {
+          label: '自由对话',
+          placeholder: '输入问题，或发参考图反推提示词 / 出方案...',
+          system: ''
+        },
+        reverse: {
+          label: '反推提示词',
+          placeholder: '上传参考图（可补充想保留/修改的细节），一键反推生图提示词...',
+          system: '你是专业 AI 视觉与商业摄影提示词反推专家。请仔细分析用户发送的参考图，输出：1）画面核心拆解（主体、构图、景别、光影、材质、色彩、氛围、镜头语言）；2）一段可直接用于 GPT-Image / Nano Banana / Grok 生图的中文精炼提示词（放在代码块中）；3）一段对应的英文高还原度提示词（放在代码块中）。禁止废话，直击画面细节。'
+        },
+        plan: {
+          label: '参考图出方案',
+          placeholder: '上传产品图或参考图，说明使用场景，生成完整视觉创意方案...',
+          system: '你是资深商业视觉总监与电商美术指导。请结合用户上传的参考图与需求，输出清晰可落地的视觉方案：1）核心卖点与视觉策略；2）2-3 套差异化场景与光影构图方案（每套给出画面布局、材质光影、配色建议）；3）每套方案附带一条可直接复制去生图的完整提示词（放在代码块中）。'
+        },
+        polish: {
+          label: '提示词润色',
+          placeholder: '输入简短想法或草稿提示词，扩写为高精度生图提示词...',
+          system: '你是 AI 生图提示词优化专家。请将用户的简短描述润色为细节丰富、光影材质明确、构图精准的高质量生图提示词，分别给出【中文精修版】与【英文专业版】，各放一个代码块方便一键复制。'
+        }
+      };
+
+      const talkState = {
+        relayId: 'soon_chat', // 'soon_chat' | 's65536_chat'
+        presetId: 'free',
+        keepContext: true,
+        maxContextTurns: 12,
+        sessions: [],
+        activeId: null,
+        pendingImgs: [], // { id, name, dataUrl }
+        streaming: false,
+        abortCtrl: null
+      };
+
+      function createTalkSession(title) {
+        return {
+          id: 'talk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: title || '新对话',
+          relayId: talkState.relayId,
+          presetId: talkState.presetId,
+          updatedAt: Date.now(),
+          messages: [] // { id, role: 'user'|'assistant', text, thinking?, imgs?: [dataUrl], relayLabel?, modelId?, ts }
+        };
+      }
+
+      function loadTalkSessions() {
+        try {
+          const raw = localStorage.getItem(TALK_SESSIONS_KEY);
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr) && arr.length) talkState.sessions = arr;
+          }
+        } catch (e) {}
+        if (!talkState.sessions.length) {
+          talkState.sessions.push(createTalkSession('新对话'));
+        }
+        talkState.activeId = talkState.sessions[0].id;
+      }
+
+      function persistTalkSessions() {
+        try {
+          // Keep stored base64 thumbnails lightweight to respect localStorage quota
+          const slim = talkState.sessions.slice(0, 30).map(s => ({
+            ...s,
+            messages: s.messages.slice(-40).map(m => ({
+              ...m,
+              imgs: (m.imgs || []).slice(0, 4)
+            }))
+          }));
+          localStorage.setItem(TALK_SESSIONS_KEY, JSON.stringify(slim));
+        } catch (e) {
+          try {
+            // Quota fallback: drop image dataUrls from older sessions
+            const fallback = talkState.sessions.slice(0, 15).map((s, idx) => ({
+              ...s,
+              messages: s.messages.slice(-24).map(m => ({
+                ...m,
+                imgs: idx === 0 ? (m.imgs || []).slice(0, 2) : []
+              }))
+            }));
+            localStorage.setItem(TALK_SESSIONS_KEY, JSON.stringify(fallback));
+          } catch (e2) {}
+        }
+      }
+
+      function getActiveTalkSession() {
+        let s = talkState.sessions.find(x => x.id === talkState.activeId);
+        if (!s) {
+          s = talkState.sessions[0] || createTalkSession('新对话');
+          if (!talkState.sessions.length) talkState.sessions.push(s);
+          talkState.activeId = s.id;
+        }
+        return s;
+      }
+
+      function getTalkRelayMeta(relayId) {
+        if (relayId === 's65536_chat') {
+          const cfg = (state.settings.relays && state.settings.relays.s65536_chat) || {};
+          return {
+            id: 's65536_chat',
+            shortName: '65535 Grok-Heavy',
+            baseUrl: (cfg.baseUrl || 'https://api.65536.space').replace(/\/+$/, ''),
+            apiKey: (cfg.apiKey || '').trim(),
+            modelId: (cfg.modelId || 'grok-4.7').trim() || 'grok-4.7',
+            channelGroup: ''
+          };
+        }
+        const soon = getRelayConfig('soonstudio');
+        return {
+          id: 'soon_chat',
+          shortName: 'SoonStudio',
+          baseUrl: (soon.baseUrl || 'https://api.soonstudio.ai').replace(/\/+$/, ''),
+          apiKey: (soon.apiKey || '').trim(),
+          modelId: 'grok-4.7',
+          channelGroup: (soon.channelGroup || 'default').trim()
+        };
+      }
+
+      function createAndActivateTalkSession() {
+        if (talkState.streaming && talkState.abortCtrl) {
+          try { talkState.abortCtrl.abort(); } catch (e) {}
+        }
+        const s = createTalkSession('新对话');
+        talkState.sessions.unshift(s);
+        talkState.activeId = s.id;
+        talkState.pendingImgs = [];
+        persistTalkSessions();
+        renderTalkView();
+        renderTopbar();
+        renderSessionList();
+        showToast('已新开对话（上下文已重置）');
+      }
+
+      function switchTalkSession(id) {
+        const found = talkState.sessions.find(s => s.id === id);
+        if (!found) return;
+        talkState.activeId = found.id;
+        if (found.relayId) talkState.relayId = found.relayId;
+        if (found.presetId && TALK_PRESETS[found.presetId]) talkState.presetId = found.presetId;
+        renderTalkView();
+        renderTopbar();
+        renderSessionList();
+      }
+
+      function deleteTalkSession(id) {
+        talkState.sessions = talkState.sessions.filter(s => s.id !== id);
+        if (!talkState.sessions.length) talkState.sessions.push(createTalkSession('新对话'));
+        if (talkState.activeId === id) talkState.activeId = talkState.sessions[0].id;
+        persistTalkSessions();
+        renderTalkView();
+        renderTopbar();
+        renderSessionList();
+      }
+
+      function renderTalkMarkdown(raw) {
+        if (!raw) return '';
+        let codeBlocks = [];
+        let txt = String(raw).replace(/\r\n/g, '\n');
+        txt = txt.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push({ lang: lang || 'prompt', code: code.replace(/\n$/, '') });
+          return `@@CODEBLOCK_${idx}@@`;
+        });
+
+        let htmlOut = escapeHtml(txt);
+        // Inline code
+        htmlOut = htmlOut.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        // Bold
+        htmlOut = htmlOut.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+        const lines = htmlOut.split('\n');
+        let out = [];
+        let inUl = false;
+        let inOl = false;
+        const closeLists = () => {
+          if (inUl) { out.push('</ul>'); inUl = false; }
+          if (inOl) { out.push('</ol>'); inOl = false; }
+        };
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          const cbMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+          if (cbMatch) {
+            closeLists();
+            const cb = codeBlocks[Number(cbMatch[1])];
+            const enc = encodeURIComponent(cb.code);
+            out.push(
+              `<div class="talk-code-wrap">` +
+                `<div class="talk-code-head"><span>${escapeHtml(cb.lang)}</span><button type="button" class="talk-code-copy" data-copy-code="${enc}">复制</button></div>` +
+                `<pre>${escapeHtml(cb.code)}</pre>` +
+              `</div>`
+            );
+            continue;
+          }
+          if (/^###\s+/.test(trimmed)) {
+            closeLists();
+            out.push(`<h4>${trimmed.replace(/^###\s+/, '')}</h4>`);
+          } else if (/^##\s+/.test(trimmed)) {
+            closeLists();
+            out.push(`<h3>${trimmed.replace(/^##\s+/, '')}</h3>`);
+          } else if (/^[-*•]\s+/.test(trimmed)) {
+            if (inOl) { out.push('</ol>'); inOl = false; }
+            if (!inUl) { out.push('<ul>'); inUl = true; }
+            out.push(`<li>${trimmed.replace(/^[-*•]\s+/, '')}</li>`);
+          } else if (/^\d+[.)、]\s+/.test(trimmed)) {
+            if (inUl) { out.push('</ul>'); inUl = false; }
+            if (!inOl) { out.push('<ol>'); inOl = true; }
+            out.push(`<li>${trimmed.replace(/^\d+[.)、]\s+/, '')}</li>`);
+          } else if (!trimmed) {
+            closeLists();
+          } else {
+            closeLists();
+            out.push(`<p>${trimmed}</p>`);
+          }
+        }
+        closeLists();
+        return out.join('');
+      }
+
+      function renderTalkToolbar() {
+        const soonMeta = getTalkRelayMeta('soon_chat');
+        const s65Meta = getTalkRelayMeta('s65536_chat');
+        document.getElementById('talkDotSoon').classList.toggle('on', !!soonMeta.apiKey);
+        document.getElementById('talkDot65536').classList.toggle('on', !!s65Meta.apiKey);
+        document.querySelectorAll('#talkRelaySeg [data-talk-relay]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.talkRelay === talkState.relayId);
+        });
+        document.querySelectorAll('#talkPresets [data-talk-preset]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.talkPreset === talkState.presetId);
+        });
+        const ctxBtn = document.getElementById('btnTalkCtxToggle');
+        const s = getActiveTalkSession();
+        const turns = Math.floor(s.messages.length / 2);
+        ctxBtn.classList.toggle('on', talkState.keepContext);
+        ctxBtn.textContent = talkState.keepContext ? (turns > 0 ? `上下文 ${turns}轮` : '上下文 开') : '单轮模式';
+        const inputEl = document.getElementById('talkInput');
+        if (inputEl && TALK_PRESETS[talkState.presetId]) {
+          inputEl.placeholder = TALK_PRESETS[talkState.presetId].placeholder;
+        }
+        const sendBtn = document.getElementById('btnTalkSend');
+        if (sendBtn) {
+          sendBtn.classList.toggle('stop', talkState.streaming);
+          sendBtn.title = talkState.streaming ? '停止生成' : '发送消息';
+          sendBtn.innerHTML = talkState.streaming
+            ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+            : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>';
+        }
+      }
+
+      function renderTalkPendingImgs() {
+        const wrap = document.getElementById('talkPendingRefs');
+        if (!wrap) return;
+        wrap.innerHTML = talkState.pendingImgs.map(img => `
+          <div class="talk-ref-item">
+            <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" data-talk-zoom="${img.id}" />
+            <button type="button" class="talk-ref-del" data-talk-del-img="${img.id}">×</button>
+          </div>
+        `).join('');
+      }
+
+      function renderTalkStream(keepScroll) {
+        const stream = document.getElementById('talkStream');
+        const session = getActiveTalkSession();
+        const meta = getTalkRelayMeta(talkState.relayId);
+
+        if (!session.messages.length) {
+          stream.innerHTML = `
+            <div class="talk-empty">
+              <div class="talk-empty-badge">
+                <span class="talk-mini-dot ${meta.apiKey ? 'on' : ''}"></span>
+                <span>${escapeHtml(meta.shortName)} · ${escapeHtml(meta.modelId)}</span>
+              </div>
+              <div class="talk-empty-title">AI 对话 · 识图与方案助手</div>
+              <div class="talk-empty-sub">支持多轮上下文记忆、多张参考图分析、提示词反推，以及一键发送到生图窗口</div>
+              <div class="talk-starter-grid">
+                <button type="button" class="talk-starter-card" data-talk-starter="reverse">
+                  <div>
+                    <div class="talk-starter-title">上传参考图 · 反推生图提示词</div>
+                    <div class="talk-starter-desc">自动拆解构图、光影与材质，输出中英双语提示词</div>
+                  </div>
+                  <span style="font-size:16px;color:var(--text-muted);">→</span>
+                </button>
+                <button type="button" class="talk-starter-card" data-talk-starter="plan">
+                  <div>
+                    <div class="talk-starter-title">发产品图 · 出商业视觉方案</div>
+                    <div class="talk-starter-desc">生成多套场景布光思路，并附带可直接生图的提示词</div>
+                  </div>
+                  <span style="font-size:16px;color:var(--text-muted);">→</span>
+                </button>
+                <button type="button" class="talk-starter-card" data-talk-starter="free">
+                  <div>
+                    <div class="talk-starter-title">多轮自由对话 · 随时新开话题</div>
+                    <div class="talk-starter-desc">自动携带上下文，右上角一键切换 SoonStudio / 65535</div>
+                  </div>
+                  <span style="font-size:16px;color:var(--text-muted);">→</span>
+                </button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        stream.innerHTML = session.messages.map((m, idx) => {
+          if (m.role === 'user') {
+            const imgsHtml = (m.imgs && m.imgs.length)
+              ? `<div class="talk-user-imgs">${m.imgs.map((u, i) => `<img class="talk-user-img" src="${u}" data-talk-msg-zoom="${m.id}:${i}" alt="参考图" />`).join('')}</div>`
+              : '';
+            return `
+              <div class="talk-msg user">
+                ${imgsHtml}
+                ${m.text ? `<div class="talk-bubble-user">${escapeHtml(m.text)}</div>` : ''}
+              </div>
+            `;
+          }
+          const thinkHtml = m.thinking
+            ? `<details class="talk-think"><summary>思考过程</summary><div class="talk-think-body">${escapeHtml(m.thinking)}</div></details>`
+            : '';
+          const bodyHtml = m.text
+            ? `<div class="talk-md">${renderTalkMarkdown(m.text)}${m.pending ? '<span class="talk-cursor"></span>' : ''}</div>`
+            : (m.pending ? `<div style="color:var(--text-muted);font-size:12.5px;">Grok-4.7 思考中<span class="talk-cursor"></span></div>` : '');
+          const isLast = idx === session.messages.length - 1;
+          const actionsHtml = !m.pending && m.text ? `
+            <div class="talk-ai-actions">
+              <button type="button" class="talk-act-btn" data-talk-copy="${m.id}">复制全文</button>
+              <button type="button" class="talk-act-btn primary" data-talk-to-gen="${m.id}">发送到生图 →</button>
+              ${isLast ? `<button type="button" class="talk-act-btn" data-talk-regen="${m.id}">重新生成</button>` : ''}
+            </div>
+          ` : '';
+          return `
+            <div class="talk-msg assistant">
+              <div class="talk-msg-meta">
+                <span>${escapeHtml(m.relayLabel || meta.shortName)} · ${escapeHtml(m.modelId || meta.modelId)}</span>
+              </div>
+              <div class="talk-bubble-ai">
+                ${thinkHtml}
+                ${bodyHtml}
+                ${actionsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        if (!keepScroll) {
+          stream.scrollTop = stream.scrollHeight;
+        }
+      }
+
+      function renderTalkView(keepScroll) {
+        renderTalkToolbar();
+        renderTalkPendingImgs();
+        renderTalkStream(keepScroll);
+      }
+
+      function compressTalkImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('读取图片失败'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => resolve(reader.result);
+            img.onload = () => {
+              const maxSide = 1600;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxSide || h > maxSide) {
+                const ratio = Math.min(maxSide / w, maxSide / h);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              let dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+              if (dataUrl.length > 1200000) {
+                dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+              }
+              resolve(dataUrl);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function buildOpenAIMessages(session) {
+        const msgs = [];
+        const preset = TALK_PRESETS[talkState.presetId];
+        if (preset && preset.system) {
+          msgs.push({ role: 'system', content: preset.system });
+        }
+        const history = session.messages.filter(m => !m.pending && (m.text || (m.imgs && m.imgs.length)));
+        const slice = talkState.keepContext
+          ? history.slice(-(talkState.maxContextTurns * 2 + 1))
+          : history.slice(-1);
+
+        for (const m of slice) {
+          if (m.role === 'user' && m.imgs && m.imgs.length) {
+            const parts = [];
+            if (m.text) parts.push({ type: 'text', text: m.text });
+            else parts.push({ type: 'text', text: '请分析这些参考图。' });
+            for (const url of m.imgs) {
+              parts.push({ type: 'image_url', image_url: { url } });
+            }
+            msgs.push({ role: 'user', content: parts });
+          } else {
+            msgs.push({ role: m.role, content: m.text || '' });
+          }
+        }
+        return msgs;
+      }
+
+      async function simulateTalkReply(userMsg, aiMsg, meta) {
+        const hasImg = userMsg.imgs && userMsg.imgs.length > 0;
+        let fullText = '';
+        if (talkState.presetId === 'reverse' || (hasImg && /反推|提示词|prompt/i.test(userMsg.text || ''))) {
+          fullText =
+            `### 画面核心拆解\n` +
+            `- **主体与构图**：中心黄金比例构图，前景主体清晰锐利，背景柔焦留白，商业质感突出\n` +
+            `- **光影与材质**：45° 侧逆柔光勾勒边缘高光，表面呈现细腻哑光与微弱漫反射层次\n` +
+            `- **镜头与氛围**：85mm 中焦微距视角，浅景深，克制高级的极简影棚色调\n\n` +
+            `### 中文生图提示词\n` +
+            `\`\`\`prompt\n极简商业摄影，主体居中呈现高级哑光质感，45度柔和侧逆光勾勒精致轮廓高光，干净浅灰米白无缝背景，85mm微距镜头浅景深，自然柔和接触阴影，8K超高清细节，无文字无水印\n\`\`\`\n\n` +
+            `### 英文高还原提示词\n` +
+            `\`\`\`prompt\nMinimalist commercial studio photography, centered hero subject with refined matte texture, 45-degree soft rim lighting, clean warm light-gray seamless backdrop, 85mm macro lens, shallow depth of field, soft contact shadow, ultra-detailed 8K, no text\n\`\`\`\n\n` +
+            `*（当前为未填 Key 的界面预览演示；点击右上角设置填入 ${meta.shortName} 的 API Key 后即直连 \`${meta.baseUrl}/v1/chat/completions\`）*`;
+        } else if (talkState.presetId === 'plan') {
+          fullText =
+            `### 视觉创意方案（2 套落地方向）\n\n` +
+            `#### 方案一：极简石材光影棚拍\n` +
+            `- **视觉策略**：用冷暖对比的天然洞石台面衬托产品轮廓，突出精致高级感\n` +
+            `- **布光建议**：主光柔光箱高角度斜打，右侧加硫酸纸过渡高光，底部补自然反光\n` +
+            `\`\`\`prompt\n高端商业产品静物摄影，产品置于温润浅米色天然洞石几何底座上，一束柔和午后斜阳穿过百叶窗投射轻盈光影，干净柔和背景，细腻材质纹理，8K广告级画质\n\`\`\`\n\n` +
+            `#### 方案二：户外自然氛围场景\n` +
+            `- **视觉策略**：引入真实生活化环境与植物虚化前景，增强代入感与点击率\n` +
+            `\`\`\`prompt\n自然光商业生活方式摄影，产品置于浅色木质户外桌面，前景微虚化绿植叶影，柔和清晨日光，温暖通透色调，浅景深电影感，商业广告大片质感\n\`\`\`\n\n` +
+            `*（当前为界面预览模拟；填入 ${meta.shortName} Key 后将真实调用 \`${meta.modelId}\`）*`;
+        } else {
+          fullText =
+            `已收到你的消息${hasImg ? `（含 ${userMsg.imgs.length} 张参考图）` : ''}！\n\n` +
+            `当前已选中 **${meta.shortName}** 的 \`${meta.modelId}\` 通道（接口：\`${meta.baseUrl}/v1/chat/completions\`），并已开启**多轮上下文记忆**。\n\n` +
+            `你可以：\n` +
+            `- 点击左下角图片图标上传参考图，再切到 **「反推提示词」** 或 **「参考图出方案」**\n` +
+            `- 点击下方 **「发送到生图 →」**，直接把生成的提示词带入生图窗口\n` +
+            `- 点击右上角设置图标填入你的 API Key，即可立刻切换为真实在线对话`;
+        }
+
+        const chunks = fullText.match(/.{1,14}/gs) || [fullText];
+        for (const ch of chunks) {
+          if (!talkState.streaming) break;
+          aiMsg.text += ch;
+          renderTalkStream();
+          await new Promise(r => setTimeout(r, 22));
+        }
+      }
+
+      async function sendTalkMessage(reuseLastUserMsg) {
+        if (talkState.streaming) {
+          talkState.streaming = false;
+          if (talkState.abortCtrl) {
+            try { talkState.abortCtrl.abort(); } catch (e) {}
+          }
+          if (talkState.activeNativeReqId && isAndroidBridge && typeof window.HhuiNative.cancelTalkChat === 'function') {
+            try { window.HhuiNative.cancelTalkChat(talkState.activeNativeReqId); } catch (e) {}
+            talkState.activeNativeReqId = null;
+          }
+          renderTalkToolbar();
+          return;
+        }
+
+        const session = getActiveTalkSession();
+        const inputEl = document.getElementById('talkInput');
+        let userMsg = null;
+
+        if (reuseLastUserMsg) {
+          // Regenerate: drop last assistant msg
+          if (session.messages.length && session.messages[session.messages.length - 1].role === 'assistant') {
+            session.messages.pop();
+          }
+          userMsg = [...session.messages].reverse().find(m => m.role === 'user');
+          if (!userMsg) return;
+        } else {
+          const text = (inputEl.value || '').trim();
+          const imgs = talkState.pendingImgs.map(x => x.dataUrl);
+          if (!text && !imgs.length) {
+            showToast('请输入内容或上传参考图');
+            return;
+          }
+          userMsg = {
+            id: 'um_' + Date.now(),
+            role: 'user',
+            text,
+            imgs,
+            ts: Date.now()
+          };
+          session.messages.push(userMsg);
+          if (session.title === '新对话') {
+            const baseTitle = text ? text.slice(0, 14) : (imgs.length ? '参考图分析' : '新对话');
+            session.title = baseTitle + (text.length > 14 ? '…' : '');
+          }
+          session.relayId = talkState.relayId;
+          session.presetId = talkState.presetId;
+          session.updatedAt = Date.now();
+          inputEl.value = '';
+          inputEl.style.height = 'auto';
+          talkState.pendingImgs = [];
+        }
+
+        const meta = getTalkRelayMeta(talkState.relayId);
+        const aiMsg = {
+          id: 'am_' + Date.now(),
+          role: 'assistant',
+          text: '',
+          thinking: '',
+          relayLabel: meta.shortName,
+          modelId: meta.modelId,
+          pending: true,
+          ts: Date.now()
+        };
+        session.messages.push(aiMsg);
+        talkState.streaming = true;
+        renderTalkView();
+        renderTopbar();
+        renderSessionList();
+
+        try {
+          if (!meta.apiKey || state.settings.demoMode) {
+            await simulateTalkReply(userMsg, aiMsg, meta);
+          } else {
+            const endpoint = `${meta.baseUrl}/v1/chat/completions`;
+            const payload = {
+              model: meta.modelId,
+              stream: true,
+              messages: buildOpenAIMessages(session)
+            };
+
+            if (isAndroidBridge && typeof window.HhuiNative.startTalkChat === 'function') {
+              await new Promise((resolve, reject) => {
+                const reqId = 'talk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                talkState.activeNativeReqId = reqId;
+                window.__hhuiTalkHandlers = window.__hhuiTalkHandlers || {};
+                window.__hhuiTalkHandlers[reqId] = (ev) => {
+                  if (ev.type === 'delta') {
+                    if (ev.thinking) aiMsg.thinking += ev.thinking;
+                    if (ev.content) aiMsg.text += ev.content;
+                    renderTalkStream();
+                  } else if (ev.type === 'done') {
+                    delete window.__hhuiTalkHandlers[reqId];
+                    talkState.activeNativeReqId = null;
+                    resolve();
+                  } else if (ev.type === 'aborted') {
+                    delete window.__hhuiTalkHandlers[reqId];
+                    talkState.activeNativeReqId = null;
+                    const err = new Error('aborted');
+                    err.name = 'AbortError';
+                    reject(err);
+                  } else if (ev.type === 'error') {
+                    delete window.__hhuiTalkHandlers[reqId];
+                    talkState.activeNativeReqId = null;
+                    reject(new Error(ev.error || '原生对话请求失败'));
+                  }
+                };
+                window.HhuiNative.startTalkChat(reqId, JSON.stringify({
+                  endpoint,
+                  apiKey: meta.apiKey,
+                  channelGroup: meta.id === 'soon_chat' ? (meta.channelGroup || '') : '',
+                  requestModel: meta.id === 'soon_chat' ? meta.modelId : '',
+                  bodyJson: JSON.stringify(payload)
+                }));
+              });
+            } else {
+            const ctrl = new AbortController();
+            talkState.abortCtrl = ctrl;
+            const headers = {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${meta.apiKey}`
+            };
+            if (meta.id === 'soon_chat') {
+              if (meta.channelGroup) headers['x-studio-channel-group'] = meta.channelGroup;
+              headers['x-studio-request-model'] = meta.modelId;
+            }
+
+            const resp = await fetch(endpoint, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(payload),
+              signal: ctrl.signal
+            });
+
+            if (!resp.ok) {
+              const errTxt = await resp.text().catch(() => '');
+              throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 220) || resp.statusText}`);
+            }
+
+            const ct = (resp.headers.get('content-type') || '').toLowerCase();
+            if (ct.includes('text/event-stream') && resp.body && resp.body.getReader) {
+              const reader = resp.body.getReader();
+              const decoder = new TextDecoder('utf-8');
+              let buf = '';
+              while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+                const lines = buf.split('\n');
+                buf = lines.pop() || '';
+                for (const rawLine of lines) {
+                  const line = rawLine.trim();
+                  if (!line || !line.startsWith('data:')) continue;
+                  const dataStr = line.slice(5).trim();
+                  if (dataStr === '[DONE]') continue;
+                  try {
+                    const obj = JSON.parse(dataStr);
+                    const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+                    if (delta) {
+                      if (delta.reasoning_content) aiMsg.thinking += delta.reasoning_content;
+                      if (delta.content) aiMsg.text += delta.content;
+                      renderTalkStream();
+                    }
+                  } catch (e) {}
+                }
+              }
+            } else {
+              const json = await resp.json();
+              const msgObj = json.choices && json.choices[0] && json.choices[0].message;
+              if (msgObj) {
+                if (msgObj.reasoning_content) aiMsg.thinking = msgObj.reasoning_content;
+                aiMsg.text = typeof msgObj.content === 'string' ? msgObj.content : JSON.stringify(msgObj.content || '');
+              } else {
+                throw new Error(json.error && json.error.message ? json.error.message : '接口未返回有效回复');
+              }
+            }
+
+            }
+
+            // Parse inline <think>...</think> if model embedded reasoning in content
+            const thinkMatch = aiMsg.text.match(/^<think>([\s\S]*?)<\/think>\s*/);
+            if (thinkMatch) {
+              aiMsg.thinking = (aiMsg.thinking ? aiMsg.thinking + '\n' : '') + thinkMatch[1].trim();
+              aiMsg.text = aiMsg.text.slice(thinkMatch[0].length);
+            }
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            if (!aiMsg.text) aiMsg.text = '（已手动停止生成）';
+          } else {
+            aiMsg.text = `请求失败：${err && err.message ? err.message : String(err)}`;
+          }
+        } finally {
+          aiMsg.pending = false;
+          talkState.streaming = false;
+          talkState.abortCtrl = null;
+          persistTalkSessions();
+          renderTalkView();
+          renderSessionList();
+        }
+      }
+
+      function extractBestPrompt(text) {
+        const blocks = [...String(text || '').matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map(m => m[1].trim()).filter(Boolean);
+        if (blocks.length) return blocks[0];
+        return String(text || '').trim();
+      }
+
+      function bindTalkEvents() {
+        document.getElementById('talkRelaySeg').addEventListener('click', e => {
+          const btn = e.target.closest('[data-talk-relay]');
+          if (!btn) return;
+          talkState.relayId = btn.dataset.talkRelay;
+          const s = getActiveTalkSession();
+          s.relayId = talkState.relayId;
+          persistTalkSessions();
+          renderTalkView(true);
+          renderTopbar();
+        });
+
+        document.getElementById('btnTalkCtxToggle').addEventListener('click', () => {
+          talkState.keepContext = !talkState.keepContext;
+          renderTalkToolbar();
+          showToast(talkState.keepContext ? '已开启多轮上下文记忆' : '已切换为单轮模式（不带历史）');
+        });
+
+        document.getElementById('btnTalkNew').addEventListener('click', createAndActivateTalkSession);
+
+        document.getElementById('talkPresets').addEventListener('click', e => {
+          const chip = e.target.closest('[data-talk-preset]');
+          if (!chip) return;
+          talkState.presetId = chip.dataset.talkPreset;
+          const s = getActiveTalkSession();
+          s.presetId = talkState.presetId;
+          renderTalkToolbar();
+          showToast(`已切换：${TALK_PRESETS[talkState.presetId].label}`);
+        });
+
+        document.getElementById('btnTalkAddImg').addEventListener('click', () => {
+          document.getElementById('talkImgInput').click();
+        });
+
+        document.getElementById('talkImgInput').addEventListener('change', async e => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = '';
+          if (!files.length) return;
+          for (const f of files.slice(0, 4)) {
+            if (talkState.pendingImgs.length >= 4) {
+              showToast('单条消息最多附带 4 张参考图');
+              break;
+            }
+            try {
+              const dataUrl = await compressTalkImage(f);
+              talkState.pendingImgs.push({
+                id: 'timg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                name: f.name || '参考图',
+                dataUrl
+              });
+            } catch (err) {}
+          }
+          renderTalkPendingImgs();
+        });
+
+        document.getElementById('talkPendingRefs').addEventListener('click', e => {
+          const del = e.target.closest('[data-talk-del-img]');
+          if (del) {
+            talkState.pendingImgs = talkState.pendingImgs.filter(x => x.id !== del.dataset.talkDelImg);
+            renderTalkPendingImgs();
+            return;
+          }
+          const zm = e.target.closest('[data-talk-zoom]');
+          if (zm) {
+            const item = talkState.pendingImgs.find(x => x.id === zm.dataset.talkZoom);
+            if (item) openLightbox(item.dataUrl, item.name, 'talk_ref');
+          }
+        });
+
+        const talkInput = document.getElementById('talkInput');
+        talkInput.addEventListener('input', () => {
+          talkInput.style.height = 'auto';
+          talkInput.style.height = Math.min(talkInput.scrollHeight, 120) + 'px';
+        });
+        talkInput.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendTalkMessage(false);
+          }
+        });
+        document.getElementById('btnTalkSend').addEventListener('click', () => sendTalkMessage(false));
+
+        document.getElementById('talkStream').addEventListener('click', e => {
+          const starter = e.target.closest('[data-talk-starter]');
+          if (starter) {
+            const p = starter.dataset.talkStarter;
+            talkState.presetId = p;
+            renderTalkToolbar();
+            if (p === 'reverse' || p === 'plan') {
+              document.getElementById('talkInput').value = p === 'reverse' ? '请帮我反推这张参考图的生图提示词' : '请结合这张参考图帮我出 2 套商业视觉方案';
+              document.getElementById('talkImgInput').click();
+            } else {
+              document.getElementById('talkInput').focus();
+            }
+            return;
+          }
+          const copyCode = e.target.closest('[data-copy-code]');
+          if (copyCode) {
+            const str = decodeURIComponent(copyCode.dataset.copyCode);
+            navigator.clipboard?.writeText(str).then(() => showToast('提示词已复制')).catch(() => showToast('复制失败'));
+            return;
+          }
+          const copyAll = e.target.closest('[data-talk-copy]');
+          if (copyAll) {
+            const s = getActiveTalkSession();
+            const m = s.messages.find(x => x.id === copyAll.dataset.talkCopy);
+            if (m && m.text) {
+              navigator.clipboard?.writeText(m.text).then(() => showToast('回复已复制')).catch(() => showToast('复制失败'));
+            }
+            return;
+          }
+          const toGen = e.target.closest('[data-talk-to-gen]');
+          if (toGen) {
+            const s = getActiveTalkSession();
+            const m = s.messages.find(x => x.id === toGen.dataset.talkToGen);
+            if (m && m.text) {
+              const prompt = extractBestPrompt(m.text);
+              const promptInput = document.getElementById('promptInput');
+              if (promptInput) {
+                promptInput.value = prompt;
+                promptInput.dispatchEvent(new Event('input'));
+              }
+              switchAppMode('chat');
+              showToast('已将提示词填入生图窗口');
+            }
+            return;
+          }
+          const regen = e.target.closest('[data-talk-regen]');
+          if (regen) {
+            sendTalkMessage(true);
+            return;
+          }
+          const zm = e.target.closest('[data-talk-msg-zoom]');
+          if (zm) {
+            const [mid, idxStr] = zm.dataset.talkMsgZoom.split(':');
+            const s = getActiveTalkSession();
+            const m = s.messages.find(x => x.id === mid);
+            const url = m && m.imgs && m.imgs[Number(idxStr)];
+            if (url) openLightbox(url, '参考图预览', 'talk_ref');
+          }
+        });
+      }
+
       loadAll();
+      loadTalkSessions();
       bindEvents();
+      bindTalkEvents();
       syncNativeTasks();
       renderTopbar();
       renderParams();
       renderPendingRefs();
       renderSessionList();
       renderChatStream();
+      window.__hhuiTalkEvent = function (jsonStr) {
+        try {
+          const ev = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+          const fn = ev && ev.reqId && window.__hhuiTalkHandlers && window.__hhuiTalkHandlers[ev.reqId];
+          if (fn) fn(ev);
+        } catch (e) {}
+      };
+      // In browser preview, open AI Talk directly; in Android APK, open default 对话生图 tab
+      if (!isAndroidBridge) {
+        switchAppMode('talk');
+      }
     })();
   </script>
 </body>

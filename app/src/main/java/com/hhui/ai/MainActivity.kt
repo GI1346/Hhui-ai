@@ -34,7 +34,9 @@ import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.ConnectionPool
+import okhttp3.Call
 import okhttp3.OkHttpClient
+import java.util.concurrent.ConcurrentHashMap
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -491,6 +493,135 @@ class HhuiNativeBridge(
             } catch (e: Exception) {
                 deliverCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "本地重算融合失败").toString())
             }
+        }
+    }
+
+    private val activeTalkCalls = ConcurrentHashMap<String, Call>()
+
+    @JavascriptInterface
+    fun cancelTalkChat(reqId: String) {
+        activeTalkCalls.remove(reqId)?.cancel()
+    }
+
+    @JavascriptInterface
+    fun startTalkChat(reqId: String, payloadJson: String) {
+        scope.launch(Dispatchers.IO) {
+            var call: Call? = null
+            try {
+                val p = JSONObject(payloadJson)
+                val endpoint = p.getString("endpoint")
+                val apiKey = p.getString("apiKey")
+                val channelGroup = p.optString("channelGroup", "")
+                val requestModel = p.optString("requestModel", "")
+                val bodyJson = p.getString("bodyJson")
+
+                val mediaType = "application/json; charset=utf-8".toMediaType()
+                val reqBuilder = Request.Builder()
+                    .url(endpoint)
+                    .header("Authorization", "Bearer $apiKey")
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "text/event-stream, application/json")
+                    .header("Connection", "close")
+                    .post(bodyJson.toRequestBody(mediaType))
+
+                if (channelGroup.isNotBlank()) {
+                    reqBuilder.header("x-studio-channel-group", channelGroup)
+                }
+                if (requestModel.isNotBlank()) {
+                    reqBuilder.header("x-studio-request-model", requestModel)
+                }
+
+                call = client.newCall(reqBuilder.build())
+                activeTalkCalls[reqId] = call
+
+                call.execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        val errBody = resp.body?.string()?.take(300) ?: resp.message
+                        deliverTalkEvent(reqId, JSONObject().put("type", "error").put("error", "HTTP ${resp.code}: $errBody"))
+                        return@launch
+                    }
+
+                    val ct = (resp.header("Content-Type") ?: "").lowercase()
+                    val body = resp.body
+                    if (body == null) {
+                        deliverTalkEvent(reqId, JSONObject().put("type", "error").put("error", "服务器未返回响应体"))
+                        return@launch
+                    }
+
+                    if (ct.contains("text/event-stream")) {
+                        body.charStream().buffered().use { reader ->
+                            var line: String?
+                            while (reader.readLine().also { line = it } != null) {
+                                val trimmed = line!!.trim()
+                                if (trimmed.isEmpty() || !trimmed.startsWith("data:")) continue
+                                val dataStr = trimmed.removePrefix("data:").trim()
+                                if (dataStr == "[DONE]") break
+                                try {
+                                    val obj = JSONObject(dataStr)
+                                    val choices = obj.optJSONArray("choices")
+                                    if (choices != null && choices.length() > 0) {
+                                        val delta = choices.getJSONObject(0).optJSONObject("delta")
+                                        if (delta != null) {
+                                            val content = if (delta.isNull("content")) "" else delta.optString("content", "")
+                                            val thinking = if (delta.isNull("reasoning_content")) "" else delta.optString("reasoning_content", "")
+                                            if (content.isNotEmpty() || thinking.isNotEmpty()) {
+                                                deliverTalkEvent(
+                                                    reqId,
+                                                    JSONObject()
+                                                        .put("type", "delta")
+                                                        .put("content", content)
+                                                        .put("thinking", thinking)
+                                                )
+                                            }
+                                        }
+                                    }
+                                } catch (_: Exception) {
+                                }
+                            }
+                        }
+                        deliverTalkEvent(reqId, JSONObject().put("type", "done"))
+                    } else {
+                        val raw = body.string()
+                        val obj = JSONObject(raw)
+                        val choices = obj.optJSONArray("choices")
+                        if (choices != null && choices.length() > 0) {
+                            val msg = choices.getJSONObject(0).optJSONObject("message")
+                            val content = if (msg != null && !msg.isNull("content")) msg.optString("content", "") else ""
+                            val thinking = if (msg != null && !msg.isNull("reasoning_content")) msg.optString("reasoning_content", "") else ""
+                            deliverTalkEvent(
+                                reqId,
+                                JSONObject()
+                                    .put("type", "delta")
+                                    .put("content", content)
+                                    .put("thinking", thinking)
+                            )
+                            deliverTalkEvent(reqId, JSONObject().put("type", "done"))
+                        } else {
+                            val errMsg = obj.optJSONObject("error")?.optString("message") ?: "接口未返回有效回复"
+                            deliverTalkEvent(reqId, JSONObject().put("type", "error").put("error", errMsg))
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                if (call?.isCanceled() == true) {
+                    deliverTalkEvent(reqId, JSONObject().put("type", "aborted"))
+                } else {
+                    deliverTalkEvent(reqId, JSONObject().put("type", "error").put("error", e.message ?: "对话请求失败"))
+                }
+            } finally {
+                activeTalkCalls.remove(reqId)
+            }
+        }
+    }
+
+    private fun deliverTalkEvent(reqId: String, payload: JSONObject) {
+        payload.put("reqId", reqId)
+        val quoted = JSONObject.quote(payload.toString())
+        webView.post {
+            webView.evaluateJavascript(
+                "window.__hhuiTalkEvent && window.__hhuiTalkEvent($quoted);",
+                null
+            )
         }
     }
 
