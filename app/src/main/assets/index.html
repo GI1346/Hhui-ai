@@ -375,8 +375,97 @@
 
     .task-img-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      grid-template-columns: 1fr;
       gap: 8px;
+    }
+    .task-img-grid.multi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .img-index-badge {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+    .img-elapsed-badge {
+      position: absolute;
+      right: 7px;
+      bottom: 7px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.54);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 500;
+      pointer-events: none;
+    }
+    .task-status-pill.partial {
+      background: #FEF3C7;
+      color: #B45309;
+    }
+    .slot-tile {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px 10px 26px;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+    .slot-tile.slot-running {
+      background: linear-gradient(120deg, #F4F5F7 25%, #ECEEF2 50%, #F4F5F7 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.6s infinite linear;
+      color: var(--text-secondary);
+    }
+    .slot-tile.slot-error {
+      background: #FEF2F2;
+      border-color: #FECACA;
+      color: var(--danger);
+    }
+    .slot-status-text {
+      font-size: 11.5px;
+      line-height: 1.4;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .slot-retry-btn {
+      margin-top: 2px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #FCA5A5;
+      background: #fff;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .slot-retry-btn:active {
+      background: #FEE2E2;
+    }
+    .task-partial-warn {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #92400E;
+      font-size: 11.5px;
+      line-height: 1.45;
+      word-break: break-word;
     }
 
     .task-img-wrap {
@@ -2396,6 +2485,30 @@
       background: #F8FAFC;
     }
 
+
+    .sel-pad-box {
+      position: absolute;
+      border: 2px dashed rgba(255, 244, 196, 0.95);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.45), inset 0 0 0 1px rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+      z-index: 2;
+      box-sizing: border-box;
+    }
+    .sel-pad-tag {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #FEF3C7;
+      background: rgba(15, 23, 42, 0.72);
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .sel-box { z-index: 3; }
+
   </style>
 </head>
 <body>
@@ -2854,6 +2967,14 @@
 
             <div class="toggle-row">
               <div>
+                <div style="font-size:12.5px;font-weight:600;">参考图原图直传（不缩放 / 不压缩）</div>
+                <div style="font-size:11px;color:var(--text-muted);">关闭时默认按 3MB / 2048px 高画质透传或压缩；开启后跳过压缩直接上传原文件（超大图可能耗时增加或触发中转站限流）</div>
+              </div>
+              <button id="toggleRefOriginal" class="switch" type="button" aria-label="切换参考图原图直传" style="flex-shrink:0;"></button>
+            </div>
+
+            <div class="toggle-row">
+              <div>
                 <div style="font-size:12.5px;font-weight:600;">本地模拟演示（无 Key 预览界面用）</div>
                 <div style="font-size:11px;color:var(--text-muted);">关闭时直连当前所选中转站真实生图</div>
               </div>
@@ -2940,6 +3061,7 @@
         </div>
         <div id="selStage" class="sel-stage">
           <img id="selImage" src="" alt="待框选原图" />
+          <div id="selPadBox" class="sel-pad-box"><span class="sel-pad-tag">1.2× 实际裁剪范围</span></div>
           <div id="selBox" class="sel-box">
             <div class="sel-box-grid"></div>
             <div class="sel-handle nw" data-handle="nw"></div>
@@ -3200,6 +3322,7 @@
           apiKey: '',
           channelGroup: 'default',
           demoMode: false,
+          refOriginalUpload: false,
           activeRelayId: 'soonstudio',
           relays: {
             soonstudio: { baseUrl: 'https://api.soonstudio.ai', apiKey: '', channelGroup: 'default' },
@@ -3369,8 +3492,9 @@
         const origSize = file.size || 0;
         const origName = file.name || ('ref_' + Date.now() + '.jpg');
         const origType = (file.type || '').toLowerCase();
-        const maxDim = existingCount >= 3 ? 1536 : 2048;
-        const maxBytes = 1200 * 1024; // 1.2 MB target per reference image
+        const rawDirect = !!(state.settings && state.settings.refOriginalUpload);
+        const maxDim = 2048;
+        const maxBytes = 3 * 1024 * 1024; // 3 MB target per reference image
 
         const blobUrl = URL.createObjectURL(file);
         try {
@@ -3383,45 +3507,73 @@
           const nw = img.naturalWidth || img.width || 1;
           const nh = img.naturalHeight || img.height || 1;
           const scale = Math.min(1, maxDim / Math.max(nw, nh));
+
+          const makeThumb = () => {
+            const ts = Math.min(1, 240 / Math.max(nw, nh));
+            const tc = document.createElement('canvas');
+            tc.width = Math.max(1, Math.round(nw * ts));
+            tc.height = Math.max(1, Math.round(nh * ts));
+            const tctx = tc.getContext('2d');
+            tctx.imageSmoothingEnabled = true;
+            tctx.imageSmoothingQuality = 'high';
+            tctx.drawImage(img, 0, 0, tc.width, tc.height);
+            return tc.toDataURL('image/jpeg', 0.72);
+          };
+
+          const isWebSafeMime = (origType === 'image/png' || origType === 'image/jpeg' || origType === 'image/jpg' || origType === 'image/webp');
+          const withinLimit = (scale === 1 && origSize > 0 && origSize <= maxBytes);
+
+          // 原图直传开启，或原图本身未超 3MB / 2048px：直接透传原始字节，零二次压缩
+          if (rawDirect || (withinLimit && isWebSafeMime)) {
+            const rawDataUrl = await new Promise((resolve, reject) => {
+              const fr = new FileReader();
+              fr.onload = () => resolve(String(fr.result || ''));
+              fr.onerror = () => reject(new Error('原图读取失败'));
+              fr.readAsDataURL(file);
+            });
+            const outMime = origType === 'image/jpg' ? 'image/jpeg' : (origType || 'image/jpeg');
+            const base64 = rawDataUrl.includes(',') ? rawDataUrl.split(',')[1] : '';
+            const finalBytes = origSize || Math.ceil(base64.length * 0.75);
+            const thumbUrl = makeThumb();
+            const offloaded = offloadRefToNative(base64, outMime, origName);
+            return {
+              id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: origName,
+              mime: outMime,
+              thumbUrl,
+              dataUrl: offloaded ? thumbUrl : rawDataUrl,
+              base64: offloaded ? '' : base64,
+              localPath: offloaded ? offloaded.localPath : '',
+              origSize,
+              finalSize: offloaded ? (offloaded.sizeBytes || finalBytes) : finalBytes,
+              compressed: false,
+              rawDirect
+            };
+          }
+
           const dw = Math.max(1, Math.round(nw * scale));
           const dh = Math.max(1, Math.round(nh * scale));
-
           const canvas = document.createElement('canvas');
           canvas.width = dw;
           canvas.height = dh;
           const ctx = canvas.getContext('2d');
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
-
-          const keepPng = (origType === 'image/png' && origSize <= maxBytes && scale === 1);
-          if (!keepPng) {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, dw, dh);
-          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, dw, dh);
           ctx.drawImage(img, 0, 0, dw, dh);
 
-          let outMime = keepPng ? 'image/png' : 'image/jpeg';
+          const outMime = 'image/jpeg';
           let dataUrl = '';
-          if (keepPng) {
-            dataUrl = canvas.toDataURL('image/png');
-            if (Math.ceil(dataUrl.length * 0.75) > maxBytes) {
-              outMime = 'image/jpeg';
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, dw, dh);
-              ctx.drawImage(img, 0, 0, dw, dh);
-            }
-          }
-          if (outMime === 'image/jpeg') {
-            for (const q of [0.88, 0.80, 0.72, 0.62]) {
-              dataUrl = canvas.toDataURL('image/jpeg', q);
-              if (Math.ceil(dataUrl.length * 0.75) <= maxBytes) break;
-            }
+          for (const q of [0.92, 0.86, 0.78, 0.68]) {
+            dataUrl = canvas.toDataURL('image/jpeg', q);
+            if (Math.ceil(dataUrl.length * 0.75) <= maxBytes) break;
           }
 
           const thumbUrl = makeThumbFromCanvas(canvas, 240);
           const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
           const finalBytes = Math.ceil(base64.length * 0.75);
-          const cleanName = origName.replace(/\.[^.]+$/, '') + (outMime === 'image/png' ? '.png' : '.jpg');
+          const cleanName = origName.replace(/\.[^.]+$/, '') + '.jpg';
 
           const offloaded = offloadRefToNative(base64, outMime, cleanName);
           return {
@@ -3434,7 +3586,8 @@
             localPath: offloaded ? offloaded.localPath : '',
             origSize,
             finalSize: offloaded ? (offloaded.sizeBytes || finalBytes) : finalBytes,
-            compressed: origSize > finalBytes * 1.15 || scale < 1
+            compressed: origSize > finalBytes * 1.15 || scale < 1,
+            rawDirect: false
           };
         } finally {
           URL.revokeObjectURL(blobUrl);
@@ -3585,7 +3738,7 @@
         const hasFormat = !!(m.formats && m.formats.length);
         const hasBg = !!(m.backgrounds && m.backgrounds.length);
         const hasThinking = !!(m.thinkingLevels && m.thinkingLevels.length);
-        const hasCount = m.maxN > 1;
+        const hasCount = true;
 
         document.getElementById('gptExtraGroup').classList.remove('hidden');
         document.getElementById('qualityWrap').classList.toggle('hidden', !hasQuality);
@@ -3639,13 +3792,14 @@
           `).join('');
         }
 
-        const nChoices = m.countChoices || (m.maxN === 1 ? [1] : [1, 2, 4, 6, 10]);
-        const forceOne = m.maxN === 1 || state.outputFormat === 'svg';
+        const nChoices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const forceOne = state.outputFormat === 'svg';
         if (forceOne) state.count = 1;
-        else if (!nChoices.includes(state.count)) state.count = nChoices[0];
+        else if (!nChoices.includes(state.count)) state.count = 1;
         document.getElementById('countWrap').classList.toggle('hidden', !hasCount);
         if (hasCount) {
-          document.getElementById('drawerCountVal').textContent = `${state.count} 张`;
+          const isConcurrentMulti = !forceOne && state.count > 1;
+          document.getElementById('drawerCountVal').textContent = isConcurrentMulti ? `${state.count} 张 · 独立并发 ${state.count} 任务` : `${state.count} 张`;
           document.getElementById('countPills').innerHTML = nChoices.map(n => `
             <button type="button" class="pill ${n === state.count ? 'active' : ''}" data-count="${n}" ${forceOne && n > 1 ? 'disabled style="opacity:0.4;"' : ''}>${n} 张</button>
           `).join('');
@@ -3772,7 +3926,71 @@
           let bodyHtml = '';
           let actionsHtml = '';
 
-          if (msg.status === 'running') {
+          const hasMultiSlots = Array.isArray(msg.slots) && msg.slots.length > 1;
+          if (hasMultiSlots) {
+            const totalSlots = msg.slots.length;
+            const doneSlots = msg.slots.filter(s => s.status === 'done' && s.image);
+            const errSlots = msg.slots.filter(s => s.status === 'error');
+            const runSlots = msg.slots.filter(s => s.status === 'running');
+            if (runSlots.length > 0) {
+              const errNote = errSlots.length > 0 ? ` · ${errSlots.length}失败` : '';
+              statusBadge = `<span class="task-status-pill running"><span class="spinner"></span> 生成中 ${doneSlots.length}/${totalSlots}${errNote}</span>`;
+            } else if (errSlots.length === 0) {
+              statusBadge = `<span class="task-status-pill done">已完成 · ${doneSlots.length}张${msg.elapsed ? ' · ' + escapeHtml(msg.elapsed) : ''}</span>`;
+            } else if (doneSlots.length > 0) {
+              statusBadge = `<span class="task-status-pill partial">部分完成 ${doneSlots.length}/${totalSlots}</span>`;
+            } else {
+              statusBadge = `<span class="task-status-pill error">全部失败 (${errSlots.length}/${totalSlots})</span>`;
+            }
+
+            bodyHtml = `
+              <div class="task-img-grid multi-grid">
+                ${msg.slots.map((slot, sIdx) => {
+                  const idxBadge = `<span class="img-index-badge">${sIdx + 1}/${totalSlots}</span>`;
+                  if (slot.status === 'done' && slot.image) {
+                    const thumb = slot.thumbUrl || slot.image;
+                    return `
+                      <div class="task-img-wrap" data-zoom-img="${escapeHtml(slot.image)}" data-zoom-title="${escapeHtml(msg.modelName || msg.modelId)} (${sIdx + 1}/${totalSlots})" data-zoom-prefix="${escapeHtml(msg.modelId || 'image')}_${sIdx + 1}">
+                        <img src="${thumb}" alt="生成图片 ${sIdx + 1}" />
+                        ${idxBadge}
+                        ${slot.elapsed ? `<span class="img-elapsed-badge">${escapeHtml(slot.elapsed)}</span>` : ''}
+                      </div>
+                    `;
+                  }
+                  if (slot.status === 'error') {
+                    return `
+                      <div class="slot-tile slot-error">
+                        <div class="slot-status-text">${escapeHtml(slot.error || '生成失败')}</div>
+                        <button type="button" class="slot-retry-btn" data-retry-slot="${msg.id}" data-slot-index="${sIdx}">重试此张</button>
+                        ${idxBadge}
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div class="slot-tile slot-running">
+                      <span class="spinner"></span>
+                      <div class="slot-status-text">${escapeHtml(slot.statusText || '提交任务中...')}</div>
+                      ${idxBadge}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+
+            const btns = [];
+            if (doneSlots.length > 0) {
+              btns.push(`<button type="button" class="mini-btn" data-inpaint-msg="${msg.id}">局部重绘</button>`);
+              btns.push(`<button type="button" class="mini-btn" data-save-msg="${msg.id}">${doneSlots.length > 1 ? `保存全部 (${doneSlots.length}张)` : '保存图片'}</button>`);
+              btns.push(`<button type="button" class="mini-btn" data-ref-msg="${msg.id}">设为参考图</button>`);
+            }
+            if (errSlots.length > 0) {
+              btns.push(`<button type="button" class="mini-btn" data-retry-failed-msg="${msg.id}">重试失败 (${errSlots.length}张)</button>`);
+            }
+            if (runSlots.length === 0) {
+              btns.push(`<button type="button" class="mini-btn" data-retry-msg="${msg.id}">再生成一次</button>`);
+            }
+            actionsHtml = btns.length ? `<div class="task-actions">${btns.join('')}</div>` : '';
+          } else if (msg.status === 'running') {
             statusBadge = `<span class="task-status-pill running"><span class="spinner"></span> ${escapeHtml(msg.statusText || '生成中')}</span>`;
             bodyHtml = `<div class="task-loading"><div>${escapeHtml(msg.statusText || '正在连接 SoonStudio...')}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(msg.sizeLabel)}</div></div>`;
           } else if (msg.status === 'error') {
@@ -3782,19 +4000,20 @@
           } else {
             const fusedLabel = msg.isFused ? '局部融合 · ' : '';
             statusBadge = `<span class="task-status-pill done">${fusedLabel}已完成 · ${escapeHtml(msg.elapsed || '')}</span>`;
+            const fullImgs = msg.images || [];
+            const thumbImgs = (msg.thumbUrls && msg.thumbUrls.length === fullImgs.length) ? msg.thumbUrls : fullImgs;
+            const isMulti = fullImgs.length > 1;
             bodyHtml = `
-              <div class="task-img-grid">
-                ${(msg.images || []).map((url, imgIdx) => `
-                  <div class="task-img-wrap" data-zoom-img="${escapeHtml(url)}" data-zoom-title="${escapeHtml(msg.modelName || msg.modelId)}">
-                    <img id="${imgIdx === 0 ? 'img_' + msg.id : ''}" src="${url}" alt="生成图片" />
+              <div class="task-img-grid ${isMulti ? 'multi-grid' : ''}">
+                ${fullImgs.map((url, imgIdx) => `
+                  <div class="task-img-wrap" data-zoom-img="${escapeHtml(url)}" data-zoom-title="${escapeHtml(msg.modelName || msg.modelId)}${isMulti ? ` (${imgIdx + 1}/${fullImgs.length})` : ''}" data-zoom-prefix="${escapeHtml(msg.modelId || 'image')}_${imgIdx + 1}">
+                    <img id="${imgIdx === 0 ? 'img_' + msg.id : ''}" src="${thumbImgs[imgIdx]}" alt="生成图片 ${imgIdx + 1}" />
                     ${msg.isFused && imgIdx === 0 ? `<span class="compare-badge" id="badge_${msg.id}">局部融合</span>` : ''}
-                    <button type="button" class="img-quick-save" data-save-url="${escapeHtml(url)}" data-save-name="${escapeHtml(msg.modelId || 'image')}_${imgIdx + 1}">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                      <span>保存</span>
-                    </button>
+                    ${isMulti ? `<span class="img-index-badge">${imgIdx + 1}/${fullImgs.length}</span>` : ''}
                   </div>
                 `).join('')}
               </div>
+              ${msg.partialWarning ? `<div class="task-partial-warn">${escapeHtml(msg.partialWarning)}</div>` : ''}
             `;
             const cmOn = msg.colorMatch !== false;
             const fusionBtns = msg.isFused
@@ -3807,18 +4026,19 @@
               <div class="task-actions">
                 ${fusionBtns}
                 <button type="button" class="mini-btn" data-inpaint-msg="${msg.id}">局部重绘</button>
-                <button type="button" class="mini-btn" data-save-msg="${msg.id}">保存原图</button>
+                <button type="button" class="mini-btn" data-save-msg="${msg.id}">${(msg.images && msg.images.length > 1) ? `保存全部 (${msg.images.length}张)` : '保存图片'}</button>
                 <button type="button" class="mini-btn" data-ref-msg="${msg.id}">设为参考图</button>
                 <button type="button" class="mini-btn" data-retry-msg="${msg.id}">再生成一次</button>
               </div>
             `;
           }
 
+          const headCountSuffix = (hasMultiSlots ? ` · ${msg.slots.length}张` : (msg.requestedCount > 1 ? ` · ${msg.requestedCount}张` : ''));
           return `
             <div class="msg-row assistant">
               <div class="task-card">
                 <div class="task-card-head">
-                  <span class="task-model-tag">${escapeHtml(msg.modelName)} · ${escapeHtml(msg.ratio)} ${escapeHtml(msg.resTier)}</span>
+                  <span class="task-model-tag">${escapeHtml(msg.modelName)} · ${escapeHtml(msg.ratio)} ${escapeHtml(msg.resTier)}${headCountSuffix}</span>
                   ${statusBadge}
                 </div>
                 <div class="task-body">${bodyHtml}</div>
@@ -3839,11 +4059,26 @@
         });
       }
 
-      function buildRequestSpec(prompt, refs) {
-        const relay = getCurrentRelay();
+      function buildRequestSpec(prompt, refs, overrideParams) {
+        const p = overrideParams || {};
+        const relayId = p.relayId || state.relayId;
+        const relay = RELAYS[relayId] || getCurrentRelay();
         const rcfg = getRelayConfig(relay.id);
-        const m = getCurrentModel();
+        const modelsMap = getRelayModels(relay.id);
+        const m = (p.modelId && modelsMap[p.modelId]) ? modelsMap[p.modelId] : getCurrentModel();
         const key = (rcfg.apiKey || '').trim();
+        const ratio = p.ratio !== undefined ? p.ratio : state.ratio;
+        const resTier = p.resTier !== undefined ? p.resTier : state.resTier;
+        const quality = p.quality !== undefined ? p.quality : state.quality;
+        const complexity = p.complexity !== undefined ? p.complexity : state.complexity;
+        const moderation = p.moderation !== undefined ? p.moderation : state.moderation;
+        const background = p.background !== undefined ? p.background : state.background;
+        const outputFormat = p.outputFormat !== undefined ? p.outputFormat : state.outputFormat;
+        const thinkingLevel = p.thinkingLevel !== undefined ? p.thinkingLevel : state.thinkingLevel;
+        const gifFrames = p.gifFrames !== undefined ? p.gifFrames : state.gifFrames;
+        const gifDelay = p.gifDelay !== undefined ? p.gifDelay : state.gifDelay;
+        const forceSingleN = !!p.forceSingleN;
+        const countVal = forceSingleN ? 1 : (outputFormat === 'svg' ? 1 : Math.max(1, Math.min(10, p.count || state.count || 1)));
 
         if (m.protocol === '65536-task') {
           const base = (rcfg.baseUrl || 'https://task.65536.space').replace(/\/+$/, '').replace(/\/v1$/i, '');
@@ -3857,20 +4092,20 @@
             prompt,
             response_format: 'url'
           };
-          if (state.ratio && state.ratio !== 'auto') input.size = state.ratio;
-          if (state.resTier) input.resolution = state.resTier.toLowerCase();
-          if (m.qualities && m.qualities.length && state.quality && state.quality !== 'auto') {
-            input.quality = state.quality;
+          if (ratio && ratio !== 'auto') input.size = ratio;
+          if (resTier) input.resolution = resTier.toLowerCase();
+          if (m.qualities && m.qualities.length && quality && quality !== 'auto') {
+            input.quality = quality;
           }
-          if (m.backgrounds && m.backgrounds.includes('transparent') && state.background === 'transparent') {
+          if (m.backgrounds && m.backgrounds.includes('transparent') && background === 'transparent') {
             input.background = 'transparent';
           }
           if (m.thinkingLevels && m.thinkingLevels.length) {
-            input.thinking_level = state.thinkingLevel || m.defaultThinking || 'medium';
+            input.thinking_level = thinkingLevel || m.defaultThinking || 'medium';
             input.include_thoughts = false;
           }
-          if (m.maxN > 1 && state.count > 0) {
-            input.n = state.count;
+          if (!forceSingleN && m.maxN > 1 && countVal > 1) {
+            input.n = countVal;
           }
           const limitedRefs = (refs || []).slice(0, m.maxRefs || 16);
           const refUrls = limitedRefs.map(r => r.dataUrl).filter(Boolean);
@@ -3878,15 +4113,16 @@
           else if (refUrls.length > 1) input.image_urls = refUrls;
 
           const body = { kind: 'image', model: m.id, input };
-          return { protocol: '65536-task', base, url, headers, body, isMultipart: false, refField: 'image' };
+          const apiAllowedN = forceSingleN ? [1] : (m.countChoices || (m.maxN === 1 ? [1] : [1, 2, 4]));
+          return { protocol: '65536-task', base, url, headers, body, isMultipart: false, refField: 'image', requestedCount: countVal, apiAllowedN, outputFormat, modelId: m.id };
         }
 
         const base = (rcfg.baseUrl || 'https://api.soonstudio.ai').replace(/\/+$/, '').replace(/\/v1$/i, '');
         const cg = (rcfg.channelGroup || 'default').trim() || 'default';
-        const hasRefs = refs.length > 0 && state.outputFormat !== 'svg';
+        const hasRefs = (refs || []).length > 0 && outputFormat !== 'svg';
         const url = hasRefs ? `${base}/v1/images/edits` : `${base}/v1/images/generations`;
         const isMultipart = hasRefs && m.editAsMultipart;
-        const sizeStr = getResolvedSize();
+        const sizeStr = p.sizeStr || getResolvedSize();
 
         const headers = {
           'Authorization': `Bearer ${key}`,
@@ -3898,29 +4134,179 @@
         let body;
         if (m.kind === 'gpt1k') {
           body = {
-            model: m.id, prompt, n: 1, resolution: '1K', ratio: state.ratio, size: sizeStr,
-            quality: state.quality, background: state.background, output_format: state.outputFormat, response_format: 'url'
+            model: m.id, prompt, n: 1, resolution: '1K', ratio, size: sizeStr,
+            quality, background, output_format: outputFormat, response_format: 'url'
           };
           if (hasRefs && !isMultipart) body.images = refs.map(r => r.dataUrl);
         } else if (m.kind === 'gpt26') {
           body = {
-            model: m.id, prompt, n: state.outputFormat === 'svg' ? 1 : state.count, size: sizeStr,
-            quality: state.quality, complexity: state.complexity, moderation: state.moderation,
-            background: state.background, output_format: state.outputFormat
+            model: m.id, prompt, n: countVal, size: sizeStr,
+            quality, complexity, moderation,
+            background, output_format: outputFormat
           };
-          if (state.outputFormat !== 'svg') body.output_compression = 100;
-          if (state.outputFormat === 'gif') {
-            body.frame_count = String(state.gifFrames);
-            body.frame_duration_ms = String(state.gifDelay);
+          if (outputFormat !== 'svg') body.output_compression = 100;
+          if (outputFormat === 'gif') {
+            body.frame_count = String(gifFrames);
+            body.frame_duration_ms = String(gifDelay);
           }
         } else {
           body = {
-            model: m.id, prompt, n: 1, size: sizeStr, aspect_ratio: state.ratio, image_size: state.resTier,
-            response_format: 'url', output_format: state.outputFormat, thinking_level: state.thinkingLevel
+            model: m.id, prompt, n: 1, size: sizeStr, aspect_ratio: ratio, image_size: resTier,
+            response_format: 'url', output_format: outputFormat, thinking_level: thinkingLevel
           };
         }
 
-        return { protocol: 'soonstudio', base, url, headers, body, isMultipart, refField: m.refField };
+        const apiAllowedN = forceSingleN ? [1] : (m.maxN >= 10 ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1]);
+        return { protocol: 'soonstudio', base, url, headers, body, isMultipart, refField: m.refField, requestedCount: countVal, apiAllowedN, outputFormat, modelId: m.id };
+      }
+
+      function buildCompactFiles(usedRefs, maxRefs) {
+        return (usedRefs || []).slice(0, maxRefs || 16).map((r, idx) => {
+          let lp = r.localPath || '';
+          let rawB64 = lp ? '' : (r.base64 || (r.dataUrl && r.dataUrl.startsWith('data:') && r.dataUrl.includes(',') ? r.dataUrl.split(',')[1] : ''));
+          if (!lp && rawB64 && rawB64.length > 200000) {
+            const off = offloadRefToNative(rawB64, r.mime || 'image/jpeg', r.name || `ref_${idx}.jpg`);
+            if (off && off.localPath) {
+              lp = off.localPath;
+              rawB64 = '';
+            }
+          }
+          return {
+            name: r.name || `ref_${idx}.jpg`,
+            mime: r.mime || 'image/jpeg',
+            localPath: lp,
+            base64: rawB64,
+            url: (!lp && !rawB64 && r.dataUrl && r.dataUrl.startsWith('http')) ? r.dataUrl : ''
+          };
+        });
+      }
+
+      function syncSlotMessageSummary(msg) {
+        if (!msg || !Array.isArray(msg.slots) || !msg.slots.length) return;
+        const doneSlots = msg.slots.filter(s => s.status === 'done' && s.image);
+        const runSlots = msg.slots.filter(s => s.status === 'running');
+        msg.images = doneSlots.map(s => s.image);
+        msg.thumbUrls = doneSlots.map(s => s.thumbUrl || s.image);
+        if (runSlots.length > 0) {
+          msg.status = 'running';
+        } else if (doneSlots.length > 0) {
+          msg.status = 'done';
+          if (msg.startTs) {
+            msg.elapsed = ((Date.now() - msg.startTs) / 1000).toFixed(1) + 's';
+          }
+        } else {
+          msg.status = 'error';
+          msg.error = msg.slots.find(s => s.error)?.error || '全部生成失败';
+        }
+      }
+
+      function restoreRefsFromUserMsg(prevUser) {
+        const prevAssets = (prevUser && Array.isArray(prevUser.refAssets)) ? prevUser.refAssets : [];
+        if (!prevUser || !Array.isArray(prevUser.refs)) return [];
+        return prevUser.refs.map((u, i) => {
+          const a = prevAssets[i] || {};
+          const isData = typeof u === 'string' && u.startsWith('data:');
+          const mimeMatch = isData ? u.match(/^data:([^;]+);/) : null;
+          return {
+            id: 'r_' + Date.now() + '_' + i,
+            name: a.name || `ref_${i}.jpg`,
+            mime: a.mime || (mimeMatch ? mimeMatch[1] : 'image/jpeg'),
+            thumbUrl: u,
+            dataUrl: a.url || u,
+            localPath: a.localPath || '',
+            base64: a.localPath ? '' : (isData && u.includes(',') ? u.split(',')[1] : '')
+          };
+        });
+      }
+
+      function dispatchSlotNativeTask(msg, slotIndex, restoredRefs, startDelayMs = 0) {
+        const slot = msg.slots && msg.slots[slotIndex];
+        if (!slot) return;
+        const sp = msg.slotParams || {};
+        const relayId = sp.relayId || state.relayId;
+        const rcfg = getRelayConfig(relayId);
+        if (!state.settings.demoMode && !(rcfg.apiKey || '').trim()) {
+          showToast('请先填入对应中转站的 API Key');
+          openSettingsForRelay(relayId);
+          return;
+        }
+        const modelsMap = getRelayModels(relayId);
+        const m = (sp.modelId && modelsMap[sp.modelId]) ? modelsMap[sp.modelId] : getCurrentModel();
+        const nowTs = Date.now();
+        slot.taskId = `${msg.id}_s${slotIndex}_r${nowTs}`;
+        slot.status = 'running';
+        slot.error = '';
+        slot.image = '';
+        slot.thumbUrl = '';
+        slot.elapsed = '';
+        slot.statusText = startDelayMs > 0 ? '排队错峰重试中...' : '重新提交任务中...';
+        msg.status = 'running';
+        syncSlotMessageSummary(msg);
+        persistSessions();
+        renderChatStream(true);
+
+        if (!state.settings.demoMode && isAndroidBridge && typeof window.HhuiNative.startGenerationTask === 'function') {
+          try {
+            const spec = buildRequestSpec(msg.prompt, restoredRefs, { ...sp, forceSingleN: true });
+            const nativeBody = JSON.parse(JSON.stringify(spec.body));
+            if (spec.protocol === '65536-task' && nativeBody.input) {
+              delete nativeBody.input.image;
+              delete nativeBody.input.image_urls;
+            }
+            const compactFiles = buildCompactFiles(restoredRefs, m.maxRefs || 16);
+            window.HhuiNative.startGenerationTask(slot.taskId, JSON.stringify({
+              protocol: spec.protocol,
+              base: spec.base,
+              url: spec.url,
+              headers: spec.headers,
+              body: nativeBody,
+              isMultipart: spec.isMultipart,
+              refField: spec.refField,
+              files: compactFiles,
+              outputFormat: spec.outputFormat || 'png',
+              modelId: m.id,
+              requestedCount: 1,
+              apiAllowedN: [1],
+              startDelayMs,
+              selectionContext: null,
+              startTs: nowTs
+            }));
+          } catch (err) {
+            slot.status = 'error';
+            slot.error = '重试启动失败：' + (err.message || String(err));
+            syncSlotMessageSummary(msg);
+            persistSessions();
+            renderChatStream(true);
+          }
+          return;
+        }
+
+        // Demo / Web fallback single-slot retry
+        (async () => {
+          try {
+            if (startDelayMs > 0) await new Promise(r => setTimeout(r, startDelayMs));
+            if (state.settings.demoMode) {
+              await new Promise(r => setTimeout(r, 700));
+              slot.image = makeDemoImage(msg.prompt, msg.ratio, sp.sizeStr || getResolvedSize(), slotIndex);
+              slot.thumbUrl = slot.image;
+            } else {
+              const spec = buildRequestSpec(msg.prompt, restoredRefs, { ...sp, forceSingleN: true });
+              const json = await nativeOrFetchPost(spec.url, spec.headers, spec.body, spec.isMultipart, spec.refField, restoredRefs);
+              let imgs = extractImages(json);
+              if (!imgs.length) throw new Error('接口未返回图片');
+              slot.image = imgs[0];
+              slot.thumbUrl = imgs[0];
+            }
+            slot.status = 'done';
+            slot.elapsed = ((Date.now() - nowTs) / 1000).toFixed(1) + 's';
+          } catch (err) {
+            slot.status = 'error';
+            slot.error = err.message || String(err);
+          }
+          syncSlotMessageSummary(msg);
+          persistSessions();
+          renderChatStream(true);
+        })();
       }
 
       async function nativeOrFetchPost(url, headers, bodyObj, isMultipart, refField, files) {
@@ -4134,8 +4520,30 @@
         }
         session.updatedAt = Date.now();
 
+        const activeSelRef = usedRefs.find(r => r && r.selectionContext);
+        const targetCount = (activeSelRef || state.outputFormat === 'svg')
+          ? 1
+          : Math.max(1, Math.min(10, Number(state.count) || 1));
+        const startTs = Date.now();
+        const taskIdBase = 'a_' + (startTs + 1);
+        const slotParams = {
+          relayId: activeRelay.id,
+          modelId: m.id,
+          ratio: state.ratio,
+          resTier: state.resTier,
+          sizeStr,
+          quality: state.quality,
+          complexity: state.complexity,
+          moderation: state.moderation,
+          background: state.background,
+          outputFormat: state.outputFormat,
+          thinkingLevel: state.thinkingLevel,
+          gifFrames: state.gifFrames,
+          gifDelay: state.gifDelay
+        };
+
         const userMsg = {
-          id: 'u_' + Date.now(),
+          id: 'u_' + startTs,
           role: 'user',
           prompt,
           refs: usedRefs.map(r => r.thumbUrl || r.dataUrl),
@@ -4145,11 +4553,11 @@
             localPath: r.localPath || '',
             url: (!r.localPath && r.dataUrl && r.dataUrl.startsWith('http')) ? r.dataUrl : ''
           })),
-          paramSummary: `${m.name} · ${state.ratio} · ${state.resTier}`
+          paramSummary: `${m.name} · ${state.ratio} · ${state.resTier}${targetCount > 1 ? ` · ${targetCount}张` : ''}`
         };
 
         const taskMsg = {
-          id: 'a_' + (Date.now() + 1),
+          id: taskIdBase,
           role: 'assistant',
           status: 'running',
           statusText: '提交任务中...',
@@ -4159,8 +4567,24 @@
           ratio: state.ratio,
           resTier: state.resTier,
           sizeLabel: `${state.ratio} (${sizeStr})`,
+          requestedCount: targetCount,
+          startTs,
+          slotParams,
           images: []
         };
+
+        if (targetCount > 1) {
+          taskMsg.slots = Array.from({ length: targetCount }, (_, i) => ({
+            taskId: `${taskIdBase}_s${i}`,
+            index: i,
+            status: 'running',
+            statusText: i === 0 ? '提交任务中...' : '排队错峰提交中...',
+            image: '',
+            thumbUrl: '',
+            elapsed: '',
+            error: ''
+          }));
+        }
 
         session.messages.push(userMsg, taskMsg);
         if (overridePrompt === undefined) {
@@ -4174,59 +4598,114 @@
         renderSessionList();
         renderChatStream();
 
-        const startTs = Date.now();
         // On Android APK (non-demo), hand off full submit + polling to native Foreground Service
         if (!state.settings.demoMode && isAndroidBridge && typeof window.HhuiNative.startGenerationTask === 'function') {
           try {
-            const spec = buildRequestSpec(prompt, usedRefs);
-            const nativeBody = JSON.parse(JSON.stringify(spec.body));
-            if (spec.protocol === '65536-task' && nativeBody.input) {
-              delete nativeBody.input.image;
-              delete nativeBody.input.image_urls;
-            }
-            const compactFiles = usedRefs.slice(0, m.maxRefs || 16).map((r, idx) => {
-              let lp = r.localPath || '';
-              let rawB64 = lp ? '' : (r.base64 || (r.dataUrl && r.dataUrl.startsWith('data:') && r.dataUrl.includes(',') ? r.dataUrl.split(',')[1] : ''));
-              if (!lp && rawB64 && rawB64.length > 200000) {
-                const off = offloadRefToNative(rawB64, r.mime || 'image/jpeg', r.name || `ref_${idx}.jpg`);
-                if (off && off.localPath) {
-                  lp = off.localPath;
-                  rawB64 = '';
-                }
-              }
-              return {
-                name: r.name || `ref_${idx}.jpg`,
-                mime: r.mime || 'image/jpeg',
-                localPath: lp,
-                base64: rawB64,
-                url: (!lp && !rawB64 && r.dataUrl && r.dataUrl.startsWith('http')) ? r.dataUrl : ''
-              };
-            });
-            const activeSelRef = usedRefs.find(r => r && r.selectionContext);
+            const compactFiles = buildCompactFiles(usedRefs, m.maxRefs || 16);
             if (activeSelRef && activeSelRef.selectionContext) {
               taskMsg.selectionContext = activeSelRef.selectionContext;
               persistSessions();
             }
-            window.HhuiNative.startGenerationTask(taskMsg.id, JSON.stringify({
-              protocol: spec.protocol,
-              base: spec.base,
-              url: spec.url,
-              headers: spec.headers,
-              body: nativeBody,
-              isMultipart: spec.isMultipart,
-              refField: spec.refField,
-              files: compactFiles,
-              outputFormat: state.outputFormat,
-              modelId: m.id,
-              selectionContext: activeSelRef ? activeSelRef.selectionContext : null,
-              startTs
-            }));
+
+            if (targetCount > 1 && Array.isArray(taskMsg.slots)) {
+              taskMsg.slots.forEach((slot, idx) => {
+                const spec = buildRequestSpec(prompt, usedRefs, { ...slotParams, forceSingleN: true });
+                const nativeBody = JSON.parse(JSON.stringify(spec.body));
+                if (spec.protocol === '65536-task' && nativeBody.input) {
+                  delete nativeBody.input.image;
+                  delete nativeBody.input.image_urls;
+                }
+                window.HhuiNative.startGenerationTask(slot.taskId, JSON.stringify({
+                  protocol: spec.protocol,
+                  base: spec.base,
+                  url: spec.url,
+                  headers: spec.headers,
+                  body: nativeBody,
+                  isMultipart: spec.isMultipart,
+                  refField: spec.refField,
+                  files: compactFiles,
+                  outputFormat: state.outputFormat,
+                  modelId: m.id,
+                  requestedCount: 1,
+                  apiAllowedN: [1],
+                  startDelayMs: idx * 350,
+                  selectionContext: null,
+                  startTs
+                }));
+              });
+            } else {
+              const spec = buildRequestSpec(prompt, usedRefs, { ...slotParams, forceSingleN: true });
+              const nativeBody = JSON.parse(JSON.stringify(spec.body));
+              if (spec.protocol === '65536-task' && nativeBody.input) {
+                delete nativeBody.input.image;
+                delete nativeBody.input.image_urls;
+              }
+              window.HhuiNative.startGenerationTask(taskMsg.id, JSON.stringify({
+                protocol: spec.protocol,
+                base: spec.base,
+                url: spec.url,
+                headers: spec.headers,
+                body: nativeBody,
+                isMultipart: spec.isMultipart,
+                refField: spec.refField,
+                files: compactFiles,
+                outputFormat: state.outputFormat,
+                modelId: m.id,
+                requestedCount: 1,
+                apiAllowedN: [1],
+                selectionContext: activeSelRef ? activeSelRef.selectionContext : null,
+                startTs
+              }));
+            }
           } catch (err) {
-            taskMsg.status = 'error';
-            taskMsg.error = '启动后台任务失败：' + (err.message || String(err));
+            if (Array.isArray(taskMsg.slots)) {
+              taskMsg.slots.forEach(s => { s.status = 'error'; s.error = '启动后台任务失败：' + (err.message || String(err)); });
+              syncSlotMessageSummary(taskMsg);
+            } else {
+              taskMsg.status = 'error';
+              taskMsg.error = '启动后台任务失败：' + (err.message || String(err));
+            }
             persistSessions();
             renderChatStream();
           }
+          return;
+        }
+
+        // Demo / Web preview fallback for independent multi-slot tasks
+        if (targetCount > 1 && Array.isArray(taskMsg.slots)) {
+          taskMsg.slots.forEach((slot, idx) => {
+            (async () => {
+              const sStart = Date.now();
+              try {
+                if (idx > 0) await new Promise(r => setTimeout(r, idx * 300));
+                slot.statusText = '已发送请求，等待服务器出图中...';
+                renderChatStream(true);
+                if (state.settings.demoMode) {
+                  await new Promise(r => setTimeout(r, 500 + idx * 250));
+                  slot.statusText = '已出图，正在拉取原图...';
+                  renderChatStream(true);
+                  await new Promise(r => setTimeout(r, 250));
+                  slot.image = makeDemoImage(prompt, state.ratio, sizeStr, idx);
+                  slot.thumbUrl = slot.image;
+                } else {
+                  const spec = buildRequestSpec(prompt, usedRefs, { ...slotParams, forceSingleN: true });
+                  const json = await nativeOrFetchPost(spec.url, spec.headers, spec.body, spec.isMultipart, spec.refField, usedRefs);
+                  const imgs = extractImages(json);
+                  if (!imgs.length) throw new Error('接口未返回图片');
+                  slot.image = imgs[0];
+                  slot.thumbUrl = imgs[0];
+                }
+                slot.status = 'done';
+                slot.elapsed = ((Date.now() - sStart) / 1000).toFixed(1) + 's';
+              } catch (err) {
+                slot.status = 'error';
+                slot.error = err.message || String(err);
+              }
+              syncSlotMessageSummary(taskMsg);
+              persistSessions();
+              renderChatStream(true);
+            })();
+          });
           return;
         }
 
@@ -4245,7 +4724,10 @@
               taskMsg.selectionContext = activeSelRef.selectionContext;
               taskMsg.colorMatch = true;
             } else {
-              const n = m.maxN === 1 || state.outputFormat === 'svg' ? 1 : Math.min(state.count, 4);
+              const n = state.outputFormat === 'svg' ? 1 : Math.max(1, Math.min(10, state.count || 1));
+              taskMsg.statusText = `已出图，正在拉取原图 (1/${n} · 2.4 MB / 3.8 MB)...`;
+              renderChatStream(true);
+              await new Promise(r => setTimeout(r, 380));
               for (let i = 0; i < n; i++) imgs.push(makeDemoImage(prompt, state.ratio, sizeStr, i));
             }
           } else {
@@ -4294,12 +4776,12 @@
         renderChatStream();
       }
 
-      function saveImageToDevice(url, modelId) {
+      function saveImageToDevice(url, modelId, silentToast = false) {
         if (!url) return;
         const filename = `H辉Ai_${modelId || 'img'}_${Date.now()}.png`;
         if (isAndroidBridge && typeof window.HhuiNative.saveImage === 'function') {
           window.HhuiNative.saveImage(url, filename);
-          showToast('已保存到系统相册 Pictures/H辉Ai');
+          if (!silentToast) showToast('已保存到系统相册 Pictures/H辉Ai');
           return;
         }
         const a = document.createElement('a');
@@ -4308,7 +4790,32 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast('已开始下载原图');
+        if (!silentToast) showToast('已开始下载原图');
+      }
+
+      async function saveAllMessageImages(msg) {
+        const imgs = (msg && Array.isArray(msg.images)) ? msg.images.filter(Boolean) : [];
+        if (!imgs.length) return;
+        if (imgs.length === 1) {
+          saveImageToDevice(imgs[0], msg.modelId || 'image', false);
+          return;
+        }
+        if (isAndroidBridge && typeof window.HhuiNative.saveImagesBatch === 'function') {
+          const ts = Date.now();
+          const items = imgs.map((url, i) => ({
+            url,
+            filename: `H辉Ai_${msg.modelId || 'img'}_${ts}_${i + 1}.png`
+          }));
+          window.HhuiNative.saveImagesBatch(JSON.stringify(items));
+          showToast(`正在依次保存全部 ${imgs.length} 张原图到相册 Pictures/H辉Ai`);
+          return;
+        }
+        showToast(`正在保存全部 ${imgs.length} 张原图...`);
+        for (let i = 0; i < imgs.length; i++) {
+          saveImageToDevice(imgs[i], `${msg.modelId || 'image'}_${i + 1}`, true);
+          await new Promise(r => setTimeout(r, 120));
+        }
+        showToast(isAndroidBridge ? `已保存全部 ${imgs.length} 张原图到相册 Pictures/H辉Ai` : `已开始下载全部 ${imgs.length} 张原图`);
       }
 
       function toggleParamsDrawer(force) {
@@ -4399,7 +4906,15 @@
         const scale = Math.min(desired, avail);
         const w = Math.min(bw, Math.max(r.w, Math.round(r.w * scale)));
         const h = Math.min(bh, Math.max(r.h, Math.round(r.h * scale)));
-        return { w, h };
+        const placeAxis = (start, len, target, imgLen) => {
+          const ideal = start - Math.floor((target - len) / 2);
+          const minimum = Math.max(0, start + len - target);
+          const maximum = Math.min(start, imgLen - target);
+          return Math.min(Math.max(ideal, minimum), maximum);
+        };
+        const x = placeAxis(r.x, r.w, w, bw);
+        const y = placeAxis(r.y, r.h, h, bh);
+        return { x, y, w, h };
       }
 
       function findClosestModelRatio(targetRatio, modelRatios) {
@@ -4429,6 +4944,13 @@
         boxEl.style.width = (r.w * sx) + 'px';
         boxEl.style.height = (r.h * sy) + 'px';
         const pad = previewPaddedRect(r, selState.imgW, selState.imgH, 0.1);
+        const padEl = document.getElementById('selPadBox');
+        if (padEl) {
+          padEl.style.left = (disp.x + pad.x * sx) + 'px';
+          padEl.style.top = (disp.y + pad.y * sy) + 'px';
+          padEl.style.width = (pad.w * sx) + 'px';
+          padEl.style.height = (pad.h * sy) + 'px';
+        }
         document.getElementById('selSizeReadout').textContent =
           `选区 ${r.w}×${r.h} · 外扩 ${pad.w}×${pad.h}`;
       }
@@ -4496,7 +5018,8 @@
         selectedCandId: null,
         colorMatch: true,
         fusedUrl: '',
-        runningTaskId: null
+        runningTaskId: null,
+        runningTasks: {} // { [tid]: { index, total, statusText } }
       };
 
       function switchAppMode(mode) {
@@ -4599,12 +5122,11 @@
               ? `<span style="position:absolute;bottom:6px;left:6px;padding:1px 6px;border-radius:999px;background:rgba(37,99,235,0.85);color:#fff;font-size:10px;font-weight:600;pointer-events:none;">外部上传</span>`
               : '';
             return `
-              <div class="wb-cand-item ${sel ? 'selected' : ''}" data-wb-pick-cand="${c.id}">
+              <div class="wb-cand-item ${sel ? 'selected' : ''}" data-wb-zoom-cand="${c.id}" style="cursor:pointer;">
                 <img src="${c.url}" alt="候选图${idx + 1}" />
-                <button type="button" class="wb-cand-zoom" data-wb-zoom-cand="${c.id}">大图</button>
                 ${extBadge}
-                <button type="button" data-wb-del-cand="${c.id}" title="删除候选" style="position:absolute;bottom:6px;right:6px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(15,23,42,0.68);color:#fff;font-size:12px;line-height:20px;text-align:center;cursor:pointer;">×</button>
-                <div class="wb-cand-check">${sel ? '✓' : (idx + 1)}</div>
+                <button type="button" data-wb-del-cand="${c.id}" title="删除候选" style="position:absolute;bottom:6px;right:6px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(15,23,42,0.68);color:#fff;font-size:13px;line-height:22px;text-align:center;cursor:pointer;z-index:3;">×</button>
+                <button type="button" class="wb-cand-check" data-wb-pick-cand="${c.id}" title="选中用于融合" style="width:26px;height:26px;cursor:pointer;z-index:3;">${sel ? '✓' : (idx + 1)}</button>
               </div>
             `;
           }).join('');
@@ -4711,55 +5233,50 @@
           { id: 'wb_crop', name: 'selection_patch.png', mime: 'image/png', dataUrl: wbState.cropDataUrl, base64: wbState.cropBase64 },
           ...wbState.extraRefs
         ];
-        const taskIdClient = 'wb_' + Date.now();
-        wbState.runningTaskId = taskIdClient;
+        const wbCount = state.outputFormat === 'svg' ? 1 : Math.max(1, Math.min(10, Number(state.count) || 1));
+        const wbBaseId = 'wb_' + Date.now();
+        wbState.runningTaskId = wbBaseId;
+        wbState.runningTasks = {};
         const statusEl = document.getElementById('wbStatusLine');
         statusEl.classList.remove('hidden');
-        statusEl.innerHTML = `<span class="spinner"></span> <span>正在通过 ${escapeHtml(activeRelay.shortName)} · ${escapeHtml(m.name)} 重绘选区...</span>`;
+        statusEl.style.color = 'var(--accent)';
+        statusEl.innerHTML = `<span class="spinner"></span> <span>正在通过 ${escapeHtml(activeRelay.shortName)} · ${escapeHtml(m.name)} 并发重绘 ${wbCount} 张选区...</span>`;
         renderWorkbench();
 
         if (!state.settings.demoMode && isAndroidBridge && typeof window.HhuiNative.startGenerationTask === 'function') {
           try {
-            const spec = buildRequestSpec(prompt, usedRefs);
-            const nativeBody = JSON.parse(JSON.stringify(spec.body));
-            if (spec.protocol === '65536-task' && nativeBody.input) {
-              delete nativeBody.input.image;
-              delete nativeBody.input.image_urls;
-            }
-            const compactFiles = usedRefs.slice(0, m.maxRefs || 16).map((r, idx) => {
-              let lp = r.localPath || '';
-              let rawB64 = lp ? '' : (r.base64 || (r.dataUrl && r.dataUrl.startsWith('data:') && r.dataUrl.includes(',') ? r.dataUrl.split(',')[1] : ''));
-              if (!lp && rawB64 && rawB64.length > 200000) {
-                const off = offloadRefToNative(rawB64, r.mime || 'image/jpeg', r.name || `ref_${idx}.jpg`);
-                if (off && off.localPath) {
-                  lp = off.localPath;
-                  rawB64 = '';
-                }
+            const compactFiles = buildCompactFiles(usedRefs, m.maxRefs || 16);
+            const nowTs = Date.now();
+            for (let i = 0; i < wbCount; i++) {
+              const tid = wbCount > 1 ? `${wbBaseId}_s${i}` : wbBaseId;
+              wbState.runningTasks[tid] = { index: i, total: wbCount, statusText: i === 0 ? '提交任务中...' : '排队错峰提交中...' };
+              const spec = buildRequestSpec(prompt, usedRefs, { forceSingleN: true });
+              const nativeBody = JSON.parse(JSON.stringify(spec.body));
+              if (spec.protocol === '65536-task' && nativeBody.input) {
+                delete nativeBody.input.image;
+                delete nativeBody.input.image_urls;
               }
-              return {
-                name: r.name || `ref_${idx}.jpg`,
-                mime: r.mime || 'image/jpeg',
-                localPath: lp,
-                base64: rawB64,
-                url: (!lp && !rawB64 && r.dataUrl && r.dataUrl.startsWith('http')) ? r.dataUrl : ''
-              };
-            });
-            window.HhuiNative.startGenerationTask(taskIdClient, JSON.stringify({
-              protocol: spec.protocol,
-              base: spec.base,
-              url: spec.url,
-              headers: spec.headers,
-              body: nativeBody,
-              isMultipart: spec.isMultipart,
-              refField: spec.refField,
-              files: compactFiles,
-              outputFormat: state.outputFormat,
-              modelId: m.id,
-              workbenchMode: 'inpaint',
-              startTs: Date.now()
-            }));
+              window.HhuiNative.startGenerationTask(tid, JSON.stringify({
+                protocol: spec.protocol,
+                base: spec.base,
+                url: spec.url,
+                headers: spec.headers,
+                body: nativeBody,
+                isMultipart: spec.isMultipart,
+                refField: spec.refField,
+                files: compactFiles,
+                outputFormat: state.outputFormat,
+                modelId: m.id,
+                requestedCount: 1,
+                apiAllowedN: [1],
+                startDelayMs: i * 350,
+                workbenchMode: 'inpaint',
+                startTs: nowTs
+              }));
+            }
           } catch (err) {
             wbState.runningTaskId = null;
+            wbState.runningTasks = {};
             statusEl.classList.add('hidden');
             showToast('启动重绘任务失败: ' + (err.message || err));
             renderWorkbench();
@@ -4771,12 +5288,15 @@
         try {
           await new Promise(r => setTimeout(r, 700));
           const p = wbState.selectionContext.paddedRect;
-          const patchA = makeDemoImage('局部重绘A: ' + prompt, state.ratio, `${p.w}x${p.h}`, 0);
-          const patchB = makeDemoImage('局部重绘B: ' + prompt, state.ratio, `${p.w}x${p.h}`, 1);
-          const c1 = { id: 'c_' + Date.now() + '_1', url: patchA, patchPath: patchA };
-          const c2 = { id: 'c_' + Date.now() + '_2', url: patchB, patchPath: patchB };
-          wbState.candidates.unshift(c1, c2);
-          wbState.selectedCandId = c1.id;
+          const demoN = state.outputFormat === 'svg' ? 1 : Math.max(1, Math.min(10, state.count || 1));
+          const nowTs = Date.now();
+          const created = [];
+          for (let i = 0; i < demoN; i++) {
+            const patchUrl = makeDemoImage(`局部重绘 #${i + 1}: ` + prompt, state.ratio, `${p.w}x${p.h}`, i);
+            created.push({ id: `c_${nowTs}_${i + 1}`, url: patchUrl, patchPath: patchUrl });
+          }
+          wbState.candidates.unshift(...created);
+          if (created.length) wbState.selectedCandId = created[0].id;
           showToast('局部重绘完成，请点选满意的候选图进行融合');
         } catch (err) {
           showToast(err.message || '重绘失败');
@@ -4795,7 +5315,7 @@
           if (isAndroidBridge && typeof window.HhuiNative.refuseTaskNative === 'function') {
             // Ensure candidate is saved locally if it is a remote URL
             let localPatch = cand.patchPath;
-            if (!localPatch || localPatch.startsWith('http') || localPatch.startsWith('data:')) {
+            if (!localPatch || localPatch.startsWith('http') || localPatch.startsWith('data:') || localPatch.startsWith('file:')) {
               const prep = await callNativeAsync('prepareSelectionSource', cand.url);
               localPatch = prep.sourcePath;
               cand.patchPath = localPatch;
@@ -4969,6 +5489,8 @@
           document.getElementById('tabDot65536').classList.toggle('on', !!(s65.apiKey || '').trim());
           document.getElementById('tabDot65536Chat').classList.toggle('on', !!(s65c.apiKey || '').trim());
           document.getElementById('toggleDemo').classList.toggle('on', !!state.settings.demoMode);
+          const refOrigBtn = document.getElementById('toggleRefOriginal');
+          if (refOrigBtn) refOrigBtn.classList.toggle('on', !!state.settings.refOriginalUpload);
           const defaultTab = wbState.activeMode === 'talk'
             ? (talkState.relayId === 's65536_chat' ? 's65536_chat' : 'soonstudio')
             : (state.relayId || 'soonstudio');
@@ -5028,6 +5550,15 @@
           });
         }
 
+        const toggleRefOrigEl = document.getElementById('toggleRefOriginal');
+        if (toggleRefOrigEl) {
+          toggleRefOrigEl.addEventListener('click', e => {
+            state.settings.refOriginalUpload = !state.settings.refOriginalUpload;
+            e.currentTarget.classList.toggle('on', state.settings.refOriginalUpload);
+            persistSettings();
+            showToast(state.settings.refOriginalUpload ? '已开启：参考图将跳过压缩原图直传' : '已关闭：参考图恢复 3MB / 2048px 智能高画质');
+          });
+        }
         document.getElementById('toggleDemo').addEventListener('click', e => {
           state.settings.demoMode = !state.settings.demoMode;
           e.currentTarget.classList.toggle('on', state.settings.demoMode);
@@ -5292,13 +5823,13 @@
           }
           const zoom = e.target.closest('[data-zoom-img]');
           if (zoom) {
-            openLightbox(zoom.dataset.zoomImg, zoom.dataset.zoomTitle || '图片预览', state.modelId);
+            openLightbox(zoom.dataset.zoomImg, zoom.dataset.zoomTitle || '图片预览', zoom.dataset.zoomPrefix || state.modelId);
             return;
           }
           const save = e.target.closest('[data-save-msg]');
           if (save) {
             const msg = getActiveSession().messages.find(m => m.id === save.dataset.saveMsg);
-            if (msg && msg.images && msg.images[0]) saveImageToDevice(msg.images[0], msg.modelId);
+            if (msg) saveAllMessageImages(msg);
             return;
           }
           const inpaintBtn = e.target.closest('[data-inpaint-msg]');
@@ -5350,29 +5881,44 @@
             }
             return;
           }
+          const retrySlotBtn = e.target.closest('[data-retry-slot]');
+          if (retrySlotBtn) {
+            e.stopPropagation();
+            const msgs = getActiveSession().messages;
+            const idx = msgs.findIndex(m => m.id === retrySlotBtn.dataset.retrySlot);
+            const msg = idx >= 0 ? msgs[idx] : null;
+            const slotIndex = Number(retrySlotBtn.dataset.slotIndex);
+            const prevUser = idx > 0 && msgs[idx - 1].role === 'user' ? msgs[idx - 1] : null;
+            if (msg && Array.isArray(msg.slots) && msg.slots[slotIndex]) {
+              dispatchSlotNativeTask(msg, slotIndex, restoreRefsFromUserMsg(prevUser), 0);
+            }
+            return;
+          }
+          const retryFailedBtn = e.target.closest('[data-retry-failed-msg]');
+          if (retryFailedBtn) {
+            const msgs = getActiveSession().messages;
+            const idx = msgs.findIndex(m => m.id === retryFailedBtn.dataset.retryFailedMsg);
+            const msg = idx >= 0 ? msgs[idx] : null;
+            const prevUser = idx > 0 && msgs[idx - 1].role === 'user' ? msgs[idx - 1] : null;
+            if (msg && Array.isArray(msg.slots)) {
+              const restoredRefs = restoreRefsFromUserMsg(prevUser);
+              let delayIdx = 0;
+              msg.slots.forEach((s, sIdx) => {
+                if (s.status === 'error') {
+                  dispatchSlotNativeTask(msg, sIdx, restoredRefs, delayIdx * 350);
+                  delayIdx++;
+                }
+              });
+            }
+            return;
+          }
           const retry = e.target.closest('[data-retry-msg]');
           if (retry) {
             const msgs = getActiveSession().messages;
             const idx = msgs.findIndex(m => m.id === retry.dataset.retryMsg);
             const msg = idx >= 0 ? msgs[idx] : null;
             const prevUser = idx > 0 && msgs[idx - 1].role === 'user' ? msgs[idx - 1] : null;
-            const prevAssets = (prevUser && Array.isArray(prevUser.refAssets)) ? prevUser.refAssets : [];
-            const restoredRefs = (prevUser && Array.isArray(prevUser.refs))
-              ? prevUser.refs.map((u, i) => {
-                  const a = prevAssets[i] || {};
-                  const isData = typeof u === 'string' && u.startsWith('data:');
-                  const mimeMatch = isData ? u.match(/^data:([^;]+);/) : null;
-                  return {
-                    id: 'r_' + Date.now() + '_' + i,
-                    name: a.name || `ref_${i}.jpg`,
-                    mime: a.mime || (mimeMatch ? mimeMatch[1] : 'image/jpeg'),
-                    thumbUrl: u,
-                    dataUrl: a.url || u,
-                    localPath: a.localPath || '',
-                    base64: a.localPath ? '' : (isData && u.includes(',') ? u.split(',')[1] : '')
-                  };
-                })
-              : [];
+            const restoredRefs = restoreRefsFromUserMsg(prevUser);
             if (msg && msg.prompt) sendTask(msg.prompt, restoredRefs);
           }
         });
@@ -5862,17 +6408,18 @@
             renderWorkbench();
             return;
           }
-          const zoomBtn = e.target.closest('[data-wb-zoom-cand]');
-          if (zoomBtn) {
+          const pickBtn = e.target.closest('[data-wb-pick-cand]');
+          if (pickBtn) {
             e.stopPropagation();
-            const c = wbState.candidates.find(x => x.id === zoomBtn.dataset.wbZoomCand);
-            if (c) openLightbox(c.url, '局部重绘候选图', 'inpaint_candidate');
+            wbState.selectedCandId = pickBtn.dataset.wbPickCand;
+            renderWorkbench();
             return;
           }
-          const item = e.target.closest('[data-wb-pick-cand]');
-          if (!item) return;
-          wbState.selectedCandId = item.dataset.wbPickCand;
-          renderWorkbench();
+          const zoomCard = e.target.closest('[data-wb-zoom-cand]');
+          if (zoomCard) {
+            const c = wbState.candidates.find(x => x.id === zoomCard.dataset.wbZoomCand);
+            if (c) openLightbox(c.url, '局部重绘候选图', 'inpaint_candidate');
+          }
         });
 
         document.getElementById('btnWbClearStep1').addEventListener('click', () => {
@@ -5972,21 +6519,39 @@
         if (tid.startsWith('wb_')) {
           const statusEl = document.getElementById('wbStatusLine');
           const inWorkbench = !document.getElementById('inpaintView').classList.contains('hidden');
-          if (update.status === 'running') {
-            if (!wbHandledTaskIds.has(tid) && (!wbState.runningTaskId || wbState.runningTaskId === tid)) {
-              wbState.runningTaskId = tid;
+          const refreshWbStatus = (errMsg) => {
+            const activeList = Object.values(wbState.runningTasks || {});
+            if (activeList.length > 0) {
+              wbState.runningTaskId = wbState.runningTaskId || tid;
+              const firstTxt = activeList[0].statusText || '后台重绘中...';
               statusEl.classList.remove('hidden');
               statusEl.style.color = 'var(--accent)';
-              statusEl.innerHTML = `<span class="spinner"></span> <span>${escapeHtml(update.statusText || '后台重绘中...')}</span>`;
+              statusEl.innerHTML = `<span class="spinner"></span> <span>${activeList.length > 1 ? `剩余 ${activeList.length} 路并发重绘 · ` : ''}${escapeHtml(firstTxt)}</span>`;
+            } else {
+              wbState.runningTaskId = null;
+              if (errMsg) {
+                statusEl.classList.remove('hidden');
+                statusEl.style.color = 'var(--danger)';
+                statusEl.innerHTML = `<span>重绘失败：${escapeHtml(errMsg)}</span>`;
+              } else {
+                statusEl.classList.add('hidden');
+              }
+            }
+          };
+
+          if (update.status === 'running') {
+            if (!wbHandledTaskIds.has(tid)) {
+              if (!wbState.runningTasks) wbState.runningTasks = {};
+              const prev = wbState.runningTasks[tid] || { index: 0, total: 1 };
+              wbState.runningTasks[tid] = { ...prev, statusText: update.statusText || '后台重绘中...' };
+              refreshWbStatus(null);
             }
           } else if (update.status === 'error') {
             if (wbHandledTaskIds.has(tid)) return false;
             markWbTaskHandled(tid);
-            const wasActive = (wbState.runningTaskId === tid);
-            if (wasActive) wbState.runningTaskId = null;
-            statusEl.classList.remove('hidden');
-            statusEl.style.color = 'var(--danger)';
-            statusEl.innerHTML = `<span>重绘失败：${escapeHtml(update.error || '未知错误')}</span>`;
+            const wasActive = !!(wbState.runningTasks && wbState.runningTasks[tid]) || (wbState.runningTaskId === tid);
+            if (wbState.runningTasks) delete wbState.runningTasks[tid];
+            refreshWbStatus(update.error || '未知错误');
             if (wasActive && inWorkbench) {
               showToast('局部重绘失败：' + (update.error || '未知错误'));
             }
@@ -5994,8 +6559,8 @@
           } else if (update.status === 'done' && Array.isArray(update.images) && update.images.length) {
             if (wbHandledTaskIds.has(tid)) return false;
             markWbTaskHandled(tid);
-            if (wbState.runningTaskId === tid) wbState.runningTaskId = null;
-            statusEl.classList.add('hidden');
+            if (wbState.runningTasks) delete wbState.runningTasks[tid];
+            refreshWbStatus(null);
             const added = update.images.map((u, idx) => ({
               id: tid + '_' + idx,
               url: u,
@@ -6004,31 +6569,50 @@
             const fresh = added.filter(a => !wbState.candidates.some(c => c.id === a.id));
             if (fresh.length) {
               wbState.candidates = [...fresh, ...wbState.candidates];
-              wbState.selectedCandId = fresh[0].id;
+              if (!wbState.selectedCandId) wbState.selectedCandId = fresh[0].id;
               renderWorkbench();
-              if (inWorkbench) showToast('局部重绘完成！已自动回填至第 3 步候选区');
+              if (inWorkbench) showToast(`已回填 ${fresh.length} 张候选图至第 3 步`);
+            } else {
+              renderWorkbench();
             }
           }
           return false;
         }
         let changed = false;
         for (const sess of state.sessions) {
-          const msg = sess.messages.find(m => m.id === update.taskClientId);
-          if (msg) {
-            if (update.status) msg.status = update.status;
-            if (update.statusText !== undefined) msg.statusText = update.statusText;
-            if (Array.isArray(update.images) && update.images.length) msg.images = update.images;
-            if (Array.isArray(update.thumbUrls) && update.thumbUrls.length) msg.thumbUrls = update.thumbUrls;
-            if (update.elapsed) msg.elapsed = update.elapsed;
-            if (update.error) msg.error = update.error;
-            if (update.isFused !== undefined) msg.isFused = !!update.isFused;
-            if (update.sourceImage) msg.sourceImage = update.sourceImage;
-            if (update.patchPath) msg.patchPath = update.patchPath;
-            if (update.selectionContext) msg.selectionContext = update.selectionContext;
-            if (update.colorMatch !== undefined) msg.colorMatch = !!update.colorMatch;
-            changed = true;
-            break;
+          for (const msg of sess.messages) {
+            if (msg.id === tid) {
+              if (update.status) msg.status = update.status;
+              if (update.statusText !== undefined) msg.statusText = update.statusText;
+              if (Array.isArray(update.images) && update.images.length) msg.images = update.images;
+              if (Array.isArray(update.thumbUrls) && update.thumbUrls.length) msg.thumbUrls = update.thumbUrls;
+              if (update.elapsed) msg.elapsed = update.elapsed;
+              if (update.error) msg.error = update.error;
+              if (update.partialWarning !== undefined) msg.partialWarning = update.partialWarning;
+              if (update.isFused !== undefined) msg.isFused = !!update.isFused;
+              if (update.sourceImage) msg.sourceImage = update.sourceImage;
+              if (update.patchPath) msg.patchPath = update.patchPath;
+              if (update.selectionContext) msg.selectionContext = update.selectionContext;
+              if (update.colorMatch !== undefined) msg.colorMatch = !!update.colorMatch;
+              changed = true;
+              break;
+            }
+            if (Array.isArray(msg.slots)) {
+              const slot = msg.slots.find(s => s.taskId === tid);
+              if (slot) {
+                if (update.status) slot.status = update.status;
+                if (update.statusText !== undefined) slot.statusText = update.statusText;
+                if (Array.isArray(update.images) && update.images.length) slot.image = update.images[0];
+                if (Array.isArray(update.thumbUrls) && update.thumbUrls.length) slot.thumbUrl = update.thumbUrls[0];
+                if (update.elapsed) slot.elapsed = update.elapsed;
+                if (update.error) slot.error = update.error;
+                syncSlotMessageSummary(msg);
+                changed = true;
+                break;
+              }
+            }
           }
+          if (changed) break;
         }
         return changed;
       }
@@ -6038,7 +6622,7 @@
           const update = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
           if (applyNativeTaskState(update)) {
             persistSessions();
-            renderChatStream();
+            renderChatStream(true);
           }
         } catch (e) {}
       };

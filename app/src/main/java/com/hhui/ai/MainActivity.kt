@@ -184,6 +184,7 @@ class HhuiNativeBridge(
         .retryOnConnectionFailure(true)
         .build()
 
+
     private val prefs by lazy {
         context.getSharedPreferences("hhui_ai_prefs", Context.MODE_PRIVATE)
     }
@@ -335,41 +336,97 @@ class HhuiNativeBridge(
         }
     }
 
-    @JavascriptInterface
-    fun saveImage(source: String, filename: String) {
-        scope.launch {
-            try {
-                val bytes: ByteArray = when {
+    private fun resolveMimeAndName(source: String, requestedName: String): Pair<String, String> {
+        val cleanSrc = source.substringBefore("?").lowercase()
+        val (ext, mime) = when {
+            cleanSrc.startsWith("data:image/jpeg") || cleanSrc.startsWith("data:image/jpg") ||
+                cleanSrc.endsWith(".jpg") || cleanSrc.endsWith(".jpeg") -> "jpg" to "image/jpeg"
+            cleanSrc.startsWith("data:image/webp") || cleanSrc.endsWith(".webp") -> "webp" to "image/webp"
+            cleanSrc.startsWith("data:image/gif") || cleanSrc.endsWith(".gif") -> "gif" to "image/gif"
+            else -> "png" to "image/png"
+        }
+        val base = requestedName.substringBeforeLast(".", requestedName)
+        return mime to "$base.$ext"
+    }
+
+    private fun saveSingleImageBlocking(source: String, requestedName: String): Boolean {
+        return try {
+            val (mime, finalName) = resolveMimeAndName(source, requestedName)
+            val writeToStream: (java.io.OutputStream) -> Boolean = { out ->
+                when {
                     source.startsWith("data:") -> {
                         val b64 = source.substringAfter("base64,", "")
-                        Base64.decode(b64, Base64.DEFAULT)
+                        val bytes = Base64.decode(b64, Base64.DEFAULT)
+                        if (bytes.isNotEmpty()) {
+                            out.write(bytes)
+                            true
+                        } else false
                     }
                     source.startsWith("file://") -> {
                         val path = Uri.parse(source).path ?: ""
                         val f = File(path)
-                        if (f.exists()) f.readBytes() else ByteArray(0)
+                        if (f.exists() && f.length() > 0L) {
+                            f.inputStream().use { ins -> ins.copyTo(out, 32 * 1024) }
+                            true
+                        } else false
                     }
                     else -> {
-                        val req = Request.Builder().url(source).get().build()
-                        client.newCall(req).execute().use { it.body?.bytes() ?: ByteArray(0) }
+                        val req = Request.Builder().url(source).header("Connection", "close").get().build()
+                        client.newCall(req).execute().use { resp ->
+                            val body = resp.body
+                            if (resp.isSuccessful && body != null) {
+                                body.byteStream().use { ins -> ins.copyTo(out, 32 * 1024) }
+                                true
+                            } else false
+                        }
                     }
                 }
-                if (bytes.isEmpty()) return@launch
+            }
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.Images.Media.DISPLAY_NAME, filename)
-                        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                        put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/H辉Ai")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, finalName)
+                    put(MediaStore.Images.Media.MIME_TYPE, mime)
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/H辉Ai")
+                }
+                val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    val ok = context.contentResolver.openOutputStream(uri)?.use { writeToStream(it) } ?: false
+                    if (!ok) runCatching { context.contentResolver.delete(uri, null, null) }
+                    ok
+                } else false
+            } else {
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "H辉Ai")
+                dir.mkdirs()
+                val outFile = File(dir, finalName)
+                val ok = FileOutputStream(outFile).use { writeToStream(it) }
+                if (!ok) runCatching { outFile.delete() }
+                ok
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun saveImage(source: String, filename: String) {
+        scope.launch {
+            saveSingleImageBlocking(source, filename)
+        }
+    }
+
+    @JavascriptInterface
+    fun saveImagesBatch(itemsJson: String) {
+        scope.launch {
+            try {
+                val arr = org.json.JSONArray(itemsJson)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val url = obj.optString("url", "")
+                    val fname = obj.optString("filename", "H辉Ai_${System.currentTimeMillis()}_${i + 1}.png")
+                    if (url.isNotEmpty()) {
+                        saveSingleImageBlocking(url, fname)
                     }
-                    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                    if (uri != null) {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                    }
-                } else {
-                    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "H辉Ai")
-                    dir.mkdirs()
-                    FileOutputStream(File(dir, filename)).use { it.write(bytes) }
                 }
             } catch (_: Exception) {
             }
@@ -472,7 +529,8 @@ class HhuiNativeBridge(
             try {
                 val p = JSONObject(payloadJson)
                 val ctx = SelectionFusionEngine.SelectionContext.fromJson(p.getJSONObject("selectionContext"))
-                val patchPath = p.getString("patchPath")
+                val rawPatchPath = p.getString("patchPath").substringBefore("?")
+                val patchPath = if (rawPatchPath.startsWith("file://")) (Uri.parse(rawPatchPath).path ?: rawPatchPath) else rawPatchPath
                 val colorMatch = p.optBoolean("colorMatch", true)
                 val outFile = File(fusionDir(), "fused_${System.currentTimeMillis()}_cm${if (colorMatch) 1 else 0}.png")
 

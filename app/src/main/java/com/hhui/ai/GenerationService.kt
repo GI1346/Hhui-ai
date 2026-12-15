@@ -18,11 +18,17 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -33,15 +39,20 @@ import java.io.File
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.io.FileOutputStream
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 object TaskStore {
     private val states = ConcurrentHashMap<String, JSONObject>()
+    private val persistLock = Any()
     @Volatile
     var listener: ((String) -> Unit)? = null
 
     fun put(context: Context, taskClientId: String, stateObj: JSONObject) {
         stateObj.put("taskClientId", taskClientId)
+        stateObj.put("updatedAt", System.currentTimeMillis())
         states[taskClientId] = stateObj
         persist(context)
         listener?.invoke(stateObj.toString())
@@ -55,12 +66,17 @@ object TaskStore {
     }
 
     private fun persist(context: Context) {
-        try {
-            val prefs = context.getSharedPreferences("hhui_tasks_v1", Context.MODE_PRIVATE)
-            val arr = JSONArray()
-            states.values.take(30).forEach { arr.put(it) }
-            prefs.edit().putString("tasks", arr.toString()).apply()
-        } catch (_: Exception) {}
+        synchronized(persistLock) {
+            try {
+                val prefs = context.getSharedPreferences("hhui_tasks_v1", Context.MODE_PRIVATE)
+                val arr = JSONArray()
+                states.values
+                    .sortedByDescending { it.optLong("updatedAt", 0L) }
+                    .take(80)
+                    .forEach { arr.put(it) }
+                prefs.edit().putString("tasks", arr.toString()).apply()
+            } catch (_: Exception) {}
+        }
     }
 
     private fun load(context: Context) {
@@ -113,7 +129,13 @@ class GenerationService : Service() {
     private val activeCount = AtomicInteger(0)
     private var wakeLock: PowerManager.WakeLock? = null
 
+    private val apiDispatcher = Dispatcher().apply {
+        maxRequests = 32
+        maxRequestsPerHost = 6
+    }
+
     private val client = OkHttpClient.Builder()
+        .dispatcher(apiDispatcher)
         .protocols(listOf(Protocol.HTTP_1_1))
         .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -121,6 +143,44 @@ class GenerationService : Service() {
         .readTimeout(180, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
+
+    // Dedicated image download client: 25s readTimeout detects stalled sockets without killing slow-but-alive streams
+    private val downloadClient = OkHttpClient.Builder()
+        .protocols(listOf(Protocol.HTTP_1_1))
+        .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    private fun reportRunningStatus(taskClientId: String, label: String) {
+        updateProgressNotification(label)
+        TaskStore.put(
+            applicationContext,
+            taskClientId,
+            JSONObject().apply {
+                put("status", "running")
+                put("statusText", label)
+            }
+        )
+    }
+
+    private fun formatMb(bytes: Long): String {
+        val mb = bytes / (1024.0 * 1024.0)
+        return if (mb >= 10.0) String.format("%.1f MB", mb) else String.format("%.2f MB", mb)
+    }
+
+    private fun splitRequestedCount(total: Int, allowedN: List<Int>): List<Int> {
+        val valid = allowedN.filter { it >= 1 }.sortedDescending().ifEmpty { listOf(1) }
+        val chunks = mutableListOf<Int>()
+        var remain = total.coerceIn(1, 10)
+        while (remain > 0) {
+            val pick = valid.firstOrNull { it <= remain } ?: 1
+            chunks.add(pick)
+            remain -= pick
+        }
+        return chunks
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -186,6 +246,11 @@ class GenerationService : Service() {
         val refField = spec.optString("refField", "images")
         val outputFormat = spec.optString("outputFormat", "png")
         val modelId = spec.optString("modelId", "")
+        val startDelayMs = spec.optLong("startDelayMs", 0L).coerceIn(0L, 10_000L)
+        if (startDelayMs > 0L) {
+            reportRunningStatus(taskClientId, "排队错峰提交中...")
+            delay(startDelayMs)
+        }
 
         TaskStore.put(
             applicationContext,
@@ -298,9 +363,30 @@ class GenerationService : Service() {
                 )
                 val callStartMs = System.currentTimeMillis()
                 try {
-                    return client.newCall(builtReq).execute().use { resp ->
-                        Triple(resp.isSuccessful, resp.code, resp.body?.string() ?: "")
+                    val result = client.newCall(builtReq).execute().use { resp ->
+                        val retryAfterSec = resp.header("Retry-After")?.trim()?.toLongOrNull()
+                        Triple(resp.isSuccessful, resp.code, resp.body?.string() ?: "") to retryAfterSec
                     }
+                    val triple = result.first
+                    val retryAfterSec = result.second
+                    val code = triple.second
+                    val isTransientHttp = (code == 429 || code == 502 || code == 503 || code == 529)
+                    if (!triple.first && isTransientHttp && attempt < 2) {
+                        val backoffMs = if (retryAfterSec != null && retryAfterSec in 1L..15L) {
+                            retryAfterSec * 1000L
+                        } else {
+                            2000L * (attempt + 1)
+                        }
+                        val busyLabel = if (code == 429) {
+                            "接口限流 (429)，${backoffMs / 1000}s 后重试 (${attempt + 1}/2)..."
+                        } else {
+                            "服务繁忙 ($code)，${backoffMs / 1000}s 后重试 (${attempt + 1}/2)..."
+                        }
+                        reportRunningStatus(taskClientId, busyLabel)
+                        delay(backoffMs)
+                        continue
+                    }
+                    return triple
                 } catch (e: java.io.IOException) {
                     lastErr = e
                     val elapsedMs = System.currentTimeMillis() - callStartMs
@@ -392,149 +478,264 @@ class GenerationService : Service() {
         val protocol = spec.optString("protocol", "soonstudio").lowercase()
         val is65536 = (protocol == "65536-task")
         val protoPrefs = applicationContext.getSharedPreferences("hhui_edit_proto_v1", Context.MODE_PRIVATE)
-        var ok = false
-        var code = 0
-        var text = ""
-
-        if (is65536) {
-            val payload = JSONObject(bodyObj.toString())
-            val inputObj = payload.optJSONObject("input") ?: JSONObject().also { payload.put("input", it) }
-            if (resolvedFiles.size == 1) {
-                inputObj.put("image", resolvedFiles[0].dataUrl)
-            } else if (resolvedFiles.size > 1) {
-                val arr = JSONArray()
-                resolvedFiles.forEach { arr.put(it.dataUrl) }
-                inputObj.put("image_urls", arr)
+        val requestedCount = spec.optInt("requestedCount", bodyObj.optInt("n", 1)).coerceIn(1, 10)
+        val allowedNArr = spec.optJSONArray("apiAllowedN")
+        val allowedNList = mutableListOf<Int>()
+        if (allowedNArr != null) {
+            for (i in 0 until allowedNArr.length()) {
+                val v = allowedNArr.optInt(i, 0)
+                if (v >= 1) allowedNList.add(v)
             }
-            val rb = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
-            val reqBuilder = Request.Builder().url(url).post(rb)
-            headers.keys().forEach { k ->
-                reqBuilder.addHeader(k, headers.getString(k))
-            }
-            val r65 = executeWithRetry(reqBuilder, hasIdempotencyKey = true)
-            ok = r65.first; code = r65.second; text = r65.third
-        } else if (resolvedFiles.isEmpty()) {
-            val r = executePost("json_plain")
-            ok = r.first; code = r.second; text = r.third
+        }
+        val chunks = if (spec.optJSONObject("selectionContext") != null) {
+            listOf(1)
         } else {
-            val defaultModes = when {
-                modelId.contains("grok", ignoreCase = true) ->
-                    listOf("json_image_urls", "mp_image", "mp_images", "json_dataurl", "json_raw_b64")
-                modelId.contains("gemini", ignoreCase = true) ->
-                    listOf("json_dataurl", "json_raw_b64", "json_image_urls", "mp_image", "mp_image_arr", "mp_images")
-                else ->
-                    listOf("mp_image", "mp_image_arr", "mp_images", "json_image_urls", "json_dataurl", "json_raw_b64")
-            }
-            val cachedMode = protoPrefs.getString(modelId, null)
-            val tryOrder = if (!cachedMode.isNullOrEmpty() && cachedMode in defaultModes) {
-                listOf(cachedMode) + defaultModes.filter { it != cachedMode }
+            splitRequestedCount(requestedCount, allowedNList)
+        }
+
+        suspend fun runSingleChunk(chunkN: Int, chunkIndex: Int, totalChunks: Int): List<String> {
+            val chunkBody = JSONObject(bodyObj.toString())
+            if (is65536) {
+                val inObj = chunkBody.optJSONObject("input") ?: JSONObject().also { chunkBody.put("input", it) }
+                if (chunkN > 1) inObj.put("n", chunkN) else inObj.remove("n")
             } else {
-                defaultModes
+                chunkBody.put("n", chunkN)
             }
-            for (mode in tryOrder) {
-                val r = executePost(mode)
+
+            suspend fun executeChunkPost(mode: String): Triple<Boolean, Int, String> {
+                val useMultipart = mode.startsWith("mp_")
+                val rb = if (useMultipart) {
+                    val fieldName = when (mode) {
+                        "mp_image" -> "image"
+                        "mp_image_arr" -> "image[]"
+                        else -> "images"
+                    }
+                    val mb = MultipartBody.Builder().setType(MultipartBody.FORM)
+                    chunkBody.keys().forEach { k ->
+                        if (k != "image" && k != "images" && k != "image_urls" && !chunkBody.isNull(k)) {
+                            mb.addFormDataPart(k, chunkBody.get(k).toString())
+                        }
+                    }
+                    resolvedFiles.forEach { rf ->
+                        mb.addFormDataPart(fieldName, rf.name, rf.bytes.toRequestBody(rf.mime.toMediaType()))
+                    }
+                    mb.build()
+                } else {
+                    val jsonCopy = JSONObject(chunkBody.toString())
+                    jsonCopy.remove("image")
+                    jsonCopy.remove("images")
+                    jsonCopy.remove("image_urls")
+                    if (resolvedFiles.isNotEmpty()) {
+                        val useRawB64 = (mode == "json_raw_b64")
+                        val arr = JSONArray()
+                        resolvedFiles.forEach { arr.put(if (useRawB64) it.rawB64 else it.dataUrl) }
+                        if (mode == "json_image_urls") {
+                            jsonCopy.put("image_urls", arr)
+                        } else {
+                            jsonCopy.put("image", if (resolvedFiles.size == 1) arr.get(0) else arr)
+                            jsonCopy.put("images", arr)
+                        }
+                    }
+                    jsonCopy.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+                }
+                val reqBuilder = Request.Builder().url(url).post(rb)
+                headers.keys().forEach { k ->
+                    if (!useMultipart || !k.equals("Content-Type", ignoreCase = true)) {
+                        val hv = if (k.equals("Idempotency-Key", ignoreCase = true) && totalChunks > 1) {
+                            "${headers.getString(k)}_c$chunkIndex"
+                        } else {
+                            headers.getString(k)
+                        }
+                        reqBuilder.addHeader(k, hv)
+                    }
+                }
+                return executeWithRetry(reqBuilder)
+            }
+
+            var ok = false
+            var code = 0
+            var text = ""
+            if (is65536) {
+                val payload = JSONObject(chunkBody.toString())
+                val inputObj = payload.optJSONObject("input") ?: JSONObject().also { payload.put("input", it) }
+                if (resolvedFiles.size == 1) {
+                    inputObj.put("image", resolvedFiles[0].dataUrl)
+                } else if (resolvedFiles.size > 1) {
+                    val arr = JSONArray()
+                    resolvedFiles.forEach { arr.put(it.dataUrl) }
+                    inputObj.put("image_urls", arr)
+                }
+                val rb = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+                val reqBuilder = Request.Builder().url(url).post(rb)
+                headers.keys().forEach { k ->
+                    val hv = if (k.equals("Idempotency-Key", ignoreCase = true) && totalChunks > 1) {
+                        "${headers.getString(k)}_c$chunkIndex"
+                    } else {
+                        headers.getString(k)
+                    }
+                    reqBuilder.addHeader(k, hv)
+                }
+                val r65 = executeWithRetry(reqBuilder, hasIdempotencyKey = true)
+                ok = r65.first; code = r65.second; text = r65.third
+            } else if (resolvedFiles.isEmpty()) {
+                val r = executeChunkPost("json_plain")
                 ok = r.first; code = r.second; text = r.third
-                if (ok) {
-                    protoPrefs.edit().putString(modelId, mode).apply()
-                    break
+            } else {
+                val defaultModes = when {
+                    modelId.contains("grok", ignoreCase = true) ->
+                        listOf("json_image_urls", "mp_image", "mp_images", "json_dataurl", "json_raw_b64")
+                    modelId.contains("gemini", ignoreCase = true) ->
+                        listOf("json_dataurl", "json_raw_b64", "json_image_urls", "mp_image", "mp_image_arr", "mp_images")
+                    else ->
+                        listOf("mp_image", "mp_image_arr", "mp_images", "json_image_urls", "json_dataurl", "json_raw_b64")
                 }
-                if (!isImageFieldError(code, text)) {
-                    break
+                val cachedMode = protoPrefs.getString(modelId, null)
+                val tryOrder = if (!cachedMode.isNullOrEmpty() && cachedMode in defaultModes) {
+                    listOf(cachedMode) + defaultModes.filter { it != cachedMode }
+                } else {
+                    defaultModes
+                }
+                for (mode in tryOrder) {
+                    val r = executeChunkPost(mode)
+                    ok = r.first; code = r.second; text = r.third
+                    if (ok) {
+                        protoPrefs.edit().putString(modelId, mode).apply()
+                        break
+                    }
+                    if (!isImageFieldError(code, text)) {
+                        break
+                    }
                 }
             }
-        }
 
-        val postJson: JSONObject = run {
-            val parsed = try { JSONObject(text) } catch (_: Exception) { JSONObject() }
-            if (!ok) {
-                val errMsg = parsed.optJSONObject("error")?.optString("message")
-                    ?.takeIf { it.isNotEmpty() }
-                    ?: parsed.optString("error_message").takeIf { it.isNotEmpty() }
-                    ?: parsed.optString("message").takeIf { it.isNotEmpty() }
-                    ?: if (code == 402) "账户余额不足 (402)" else "HTTP $code: ${text.take(180)}"
-                throw IllegalStateException(errMsg)
+            val postJson: JSONObject = run {
+                val parsed = try { JSONObject(text) } catch (_: Exception) { JSONObject() }
+                if (!ok) {
+                    val errMsg = parsed.optJSONObject("error")?.optString("message")
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: parsed.optString("error_message").takeIf { it.isNotEmpty() }
+                        ?: parsed.optString("message").takeIf { it.isNotEmpty() }
+                        ?: if (code == 402) "账户余额不足 (402)" else "HTTP $code: ${text.take(180)}"
+                    throw IllegalStateException(errMsg)
+                }
+                parsed
             }
-            parsed
-        }
 
-        var images = extractImages(postJson, outputFormat)
-        val taskId = postJson.optString("task_id").takeIf { it.isNotEmpty() }
-            ?: postJson.optString("id").takeIf { it.isNotEmpty() }
-            ?: postJson.optJSONObject("data")?.optString("task_id")?.takeIf { it.isNotEmpty() }
+            var chunkImages = extractImages(postJson, outputFormat)
+            val taskId = postJson.optString("task_id").takeIf { it.isNotEmpty() }
+                ?: postJson.optString("id").takeIf { it.isNotEmpty() }
+                ?: postJson.optJSONObject("data")?.optString("task_id")?.takeIf { it.isNotEmpty() }
 
-        if (images.isEmpty() && !taskId.isNullOrEmpty()) {
-            val cleanBase = base.trimEnd('/').removeSuffix("/v1")
-            val encodedId = URLEncoder.encode(taskId, "UTF-8").replace("+", "%20")
-            val pollUrl = if (is65536) "$cleanBase/v1/tasks/$encodedId" else "$cleanBase/v1/images/tasks/$encodedId"
-            val baseDelayMs = if (is65536) 2000L else 2500L
-            var currentDelayMs = baseDelayMs
-            for (attempt in 1..150) {
-                val statusLabel = "后台渲染中 · 查询任务 #$attempt"
-                updateProgressNotification(statusLabel)
-                TaskStore.put(
-                    applicationContext,
-                    taskClientId,
-                    JSONObject().apply {
-                        put("status", "running")
-                        put("statusText", statusLabel)
+            if (chunkImages.isEmpty() && !taskId.isNullOrEmpty()) {
+                val cleanBase = base.trimEnd('/').removeSuffix("/v1")
+                val encodedId = URLEncoder.encode(taskId, "UTF-8").replace("+", "%20")
+                val pollUrl = if (is65536) "$cleanBase/v1/tasks/$encodedId" else "$cleanBase/v1/images/tasks/$encodedId"
+                val baseDelayMs = if (is65536) 2000L else 2500L
+                var currentDelayMs = baseDelayMs
+                for (attempt in 1..150) {
+                    if (totalChunks == 1) {
+                        reportRunningStatus(taskClientId, "后台渲染中 · 查询任务 #$attempt")
                     }
-                )
-                delay(currentDelayMs)
+                    delay(currentDelayMs)
 
-                val getBuilder = Request.Builder()
-                    .url(pollUrl)
-                    .get()
-                    .addHeader("Authorization", headers.optString("Authorization", ""))
-                if (!is65536) {
-                    getBuilder
-                        .addHeader("x-studio-channel-group", headers.optString("x-studio-channel-group", "default"))
-                        .addHeader("x-studio-request-model", modelId)
-                }
-
-                val pollRes: Pair<Int, JSONObject> = try {
-                    client.newCall(getBuilder.build()).execute().use { r ->
-                        val t = r.body?.string() ?: "{}"
-                        val j = try { JSONObject(t) } catch (_: Exception) { JSONObject() }
-                        r.code to j
+                    val getBuilder = Request.Builder()
+                        .url(pollUrl)
+                        .get()
+                        .addHeader("Authorization", headers.optString("Authorization", ""))
+                    if (!is65536) {
+                        getBuilder
+                            .addHeader("x-studio-channel-group", headers.optString("x-studio-channel-group", "default"))
+                            .addHeader("x-studio-request-model", modelId)
                     }
-                } catch (_: Exception) {
-                    continue
-                }
 
-                val httpStatus = pollRes.first
-                val pollJson = pollRes.second
-                if (httpStatus == 402) {
-                    throw IllegalStateException("账户余额不足 (402)")
-                }
-                if (httpStatus == 429) {
-                    currentDelayMs = (currentDelayMs * 2).coerceAtMost(30_000L)
-                    continue
-                }
-                if (httpStatus >= 500) {
+                    val pollRes: Pair<Int, JSONObject> = try {
+                        client.newCall(getBuilder.build()).execute().use { r ->
+                            val t = r.body?.string() ?: "{}"
+                            val j = try { JSONObject(t) } catch (_: Exception) { JSONObject() }
+                            r.code to j
+                        }
+                    } catch (_: Exception) {
+                        continue
+                    }
+
+                    val httpStatus = pollRes.first
+                    val pollJson = pollRes.second
+                    if (httpStatus == 402) {
+                        throw IllegalStateException("账户余额不足 (402)")
+                    }
+                    if (httpStatus == 429) {
+                        currentDelayMs = (currentDelayMs * 2).coerceAtMost(30_000L)
+                        continue
+                    }
+                    if (httpStatus >= 500) {
+                        currentDelayMs = baseDelayMs
+                        continue
+                    }
                     currentDelayMs = baseDelayMs
-                    continue
-                }
-                currentDelayMs = baseDelayMs
 
-                val st = (pollJson.optString("status").takeIf { it.isNotEmpty() }
-                    ?: pollJson.optJSONObject("data")?.optString("status")
-                    ?: "").uppercase()
-                images = extractImages(pollJson, outputFormat)
-                if (st == "DONE" || st == "SUCCESS" || st == "SUCCEEDED" || st == "COMPLETED" || images.isNotEmpty()) {
-                    break
-                }
-                if (st == "FAILURE" || st == "FAILED" || st == "CANCELED" || st == "CANCELLED" || st == "ERROR") {
-                    val errCode = pollJson.optString("error_code").takeIf { it.isNotEmpty() }
-                    val errMsg = pollJson.optString("error_message").takeIf { it.isNotEmpty() }
-                    val combined65536 = listOfNotNull(errCode, errMsg).joinToString("：").takeIf { it.isNotEmpty() }
-                    val reason = combined65536
-                        ?: pollJson.optString("fail_reason").takeIf { it.isNotEmpty() }
-                        ?: pollJson.optJSONObject("error")?.optString("message")?.takeIf { it.isNotEmpty() }
-                        ?: pollJson.optString("message").takeIf { it.isNotEmpty() }
-                        ?: "任务执行失败"
-                    throw IllegalStateException(reason)
+                    val st = (pollJson.optString("status").takeIf { it.isNotEmpty() }
+                        ?: pollJson.optJSONObject("data")?.optString("status")
+                        ?: "").uppercase()
+                    chunkImages = extractImages(pollJson, outputFormat)
+                    if (st == "DONE" || st == "SUCCESS" || st == "SUCCEEDED" || st == "COMPLETED" || chunkImages.isNotEmpty()) {
+                        break
+                    }
+                    if (st == "FAILURE" || st == "FAILED" || st == "CANCELED" || st == "CANCELLED" || st == "ERROR") {
+                        val errCode = pollJson.optString("error_code").takeIf { it.isNotEmpty() }
+                        val errMsg = pollJson.optString("error_message").takeIf { it.isNotEmpty() }
+                        val combined65536 = listOfNotNull(errCode, errMsg).joinToString("：").takeIf { it.isNotEmpty() }
+                        val reason = combined65536
+                            ?: pollJson.optString("fail_reason").takeIf { it.isNotEmpty() }
+                            ?: pollJson.optJSONObject("error")?.optString("message")?.takeIf { it.isNotEmpty() }
+                            ?: pollJson.optString("message").takeIf { it.isNotEmpty() }
+                            ?: "任务执行失败"
+                        throw IllegalStateException(reason)
+                    }
                 }
             }
+            return chunkImages
+        }
+
+        var partialWarning: String? = null
+        val images: List<String> = if (chunks.size == 1) {
+            runSingleChunk(chunks[0], 0, 1)
+        } else {
+            reportRunningStatus(taskClientId, "并发拆单渲染中 · 目标 $requestedCount 张 (0/$requestedCount)")
+            val sem = Semaphore(4)
+            val doneImgs = AtomicInteger(0)
+            val failedCount = AtomicInteger(0)
+            val firstError = AtomicReference<String?>(null)
+            val collected = coroutineScope {
+                chunks.mapIndexed { idx, cn ->
+                    async(Dispatchers.IO) {
+                        sem.withPermit {
+                            try {
+                                val res = runSingleChunk(cn, idx, chunks.size)
+                                if (res.isEmpty()) {
+                                    failedCount.incrementAndGet()
+                                    firstError.compareAndSet(null, "部分子任务未返回图片")
+                                } else {
+                                    val cur = doneImgs.addAndGet(res.size)
+                                    reportRunningStatus(taskClientId, "并发拆单渲染中 · 已出图 $cur/$requestedCount 张")
+                                }
+                                res
+                            } catch (e: Exception) {
+                                failedCount.incrementAndGet()
+                                firstError.compareAndSet(null, e.message ?: "子任务执行失败")
+                                emptyList()
+                            }
+                        }
+                    }
+                }.awaitAll().flatten()
+            }
+            if (collected.isEmpty()) {
+                throw IllegalStateException(firstError.get() ?: "接口未返回图片，请检查密钥余额或模型状态")
+            }
+            val fc = failedCount.get()
+            if (fc > 0) {
+                partialWarning = "已完成 ${collected.size}/$requestedCount 张（$fc 路子任务失败：${firstError.get() ?: "请重试"}）"
+            }
+            collected
         }
 
         if (images.isEmpty()) {
@@ -600,108 +801,189 @@ class GenerationService : Service() {
             cachedThumbs.forEach { tArr.put(it) }
             resultObj.put("images", arr)
             resultObj.put("thumbUrls", tArr)
+            if (!partialWarning.isNullOrEmpty()) {
+                resultObj.put("partialWarning", partialWarning)
+            }
         }
 
         TaskStore.put(applicationContext, taskClientId, resultObj)
     }
 
-    private fun cacheGeneratedImages(
+    private suspend fun cacheGeneratedImages(
         taskClientId: String,
         images: List<String>,
         outputFormat: String
-    ): Pair<List<String>, List<String>> {
+    ): Pair<List<String>, List<String>> = coroutineScope {
         val cacheDir = File(applicationContext.filesDir, "gen_cache")
         if (!cacheDir.exists()) cacheDir.mkdirs()
         val safeId = taskClientId.replace(Regex("[^a-zA-Z0-9_-]"), "_")
-        val fullList = mutableListOf<String>()
-        val thumbList = mutableListOf<String>()
+        val totalCount = images.size
+        val doneCount = AtomicInteger(0)
+        val totalBytesDown = AtomicLong(0L)
+        val singleExpectedBytes = AtomicLong(-1L)
+        val lastReportAt = AtomicLong(0L)
+        val dlSem = Semaphore(3)
 
-        images.forEachIndexed { idx, srcUrl ->
-            var localFull = srcUrl
-            var localThumb = srcUrl
-            try {
-                var bytes: ByteArray? = null
-                var ext = when (outputFormat.lowercase()) {
-                    "jpeg", "jpg" -> "jpg"
-                    "webp" -> "webp"
-                    "gif" -> "gif"
-                    else -> "png"
-                }
+        fun maybeReportDownload(force: Boolean = false) {
+            val now = System.currentTimeMillis()
+            val prev = lastReportAt.get()
+            if (!force && now - prev < 850L) return
+            if (!force && !lastReportAt.compareAndSet(prev, now)) return
+            val down = totalBytesDown.get()
+            val done = doneCount.get()
+            val label = if (totalCount == 1) {
+                val exp = singleExpectedBytes.get()
+                if (exp > 0L) "已出图，正在拉取原图 (${formatMb(down)} / ${formatMb(exp)})"
+                else if (down > 0L) "已出图，正在拉取原图 (已收 ${formatMb(down)})"
+                else "已出图，正在连接图床拉取原图..."
+            } else {
+                if (down > 0L) "已出图，正在拉取原图 $done/$totalCount 张 · 已收 ${formatMb(down)}"
+                else "已出图，正在并发拉取原图 (0/$totalCount 张)..."
+            }
+            reportRunningStatus(taskClientId, label)
+        }
 
-                if (srcUrl.startsWith("data:", ignoreCase = true) && srcUrl.contains(",")) {
-                    val header = srcUrl.substringBefore(",").lowercase()
-                    if (header.contains("jpeg") || header.contains("jpg")) ext = "jpg"
-                    else if (header.contains("webp")) ext = "webp"
-                    else if (header.contains("gif")) ext = "gif"
-                    bytes = android.util.Base64.decode(srcUrl.substringAfter(","), android.util.Base64.DEFAULT)
-                } else if (srcUrl.startsWith("http://", ignoreCase = true) || srcUrl.startsWith("https://", ignoreCase = true)) {
-                    val req = Request.Builder()
-                        .url(srcUrl)
-                        .header("Connection", "close")
-                        .get()
-                        .build()
-                    client.newCall(req).execute().use { resp ->
-                        if (resp.isSuccessful) {
-                            val ct = (resp.header("Content-Type") ?: "").lowercase()
-                            if (ct.contains("jpeg") || ct.contains("jpg")) ext = "jpg"
-                            else if (ct.contains("webp")) ext = "webp"
-                            else if (ct.contains("gif")) ext = "gif"
-                            else if (ct.contains("png")) ext = "png"
-                            bytes = resp.body?.bytes()
-                        }
+        maybeReportDownload(force = true)
+
+        val results = images.mapIndexed { idx, srcUrl ->
+            async(Dispatchers.IO) {
+                dlSem.withPermit {
+                    var localFull = srcUrl
+                    var localThumb = srcUrl
+                    var savedFile: File? = null
+                    var ext = when (outputFormat.lowercase()) {
+                        "jpeg", "jpg" -> "jpg"
+                        "webp" -> "webp"
+                        "gif" -> "gif"
+                        else -> "png"
                     }
-                }
 
-                val data = bytes
-                if (data != null && data.isNotEmpty()) {
-                    val fullFile = File(cacheDir, "${safeId}_${idx}.${ext}")
-                    fullFile.writeBytes(data)
-                    localFull = Uri.fromFile(fullFile).toString()
-                    localThumb = localFull
-
-                    // Generate lightweight 600px JPEG thumbnail for smooth list scrolling (skip animated gif)
-                    if (ext != "gif") {
-                        runCatching {
-                            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                            android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-                            val maxEdge = maxOf(bounds.outWidth, bounds.outHeight)
-                            if (maxEdge > 0) {
-                                var sample = 1
-                                while (maxEdge / (sample * 2) >= 600) sample *= 2
-                                val decOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
-                                val bmp = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, decOpts)
-                                if (bmp != null) {
-                                    val bw = bmp.width
-                                    val bh = bmp.height
-                                    val targetBmp = if (maxOf(bw, bh) > 600) {
-                                        val scale = 600f / maxOf(bw, bh).toFloat()
-                                        val nw = maxOf(1, (bw * scale).toInt())
-                                        val nh = maxOf(1, (bh * scale).toInt())
-                                        android.graphics.Bitmap.createScaledBitmap(bmp, nw, nh, true).also {
-                                            if (it !== bmp) bmp.recycle()
+                    try {
+                        if (srcUrl.startsWith("data:", ignoreCase = true) && srcUrl.contains(",")) {
+                            val header = srcUrl.substringBefore(",").lowercase()
+                            if (header.contains("jpeg") || header.contains("jpg")) ext = "jpg"
+                            else if (header.contains("webp")) ext = "webp"
+                            else if (header.contains("gif")) ext = "gif"
+                            val decoded = android.util.Base64.decode(srcUrl.substringAfter(","), android.util.Base64.DEFAULT)
+                            if (decoded.isNotEmpty()) {
+                                val f = File(cacheDir, "${safeId}_${idx}.${ext}")
+                                f.writeBytes(decoded)
+                                savedFile = f
+                                totalBytesDown.addAndGet(decoded.size.toLong())
+                            }
+                        } else if (srcUrl.startsWith("http://", ignoreCase = true) || srcUrl.startsWith("https://", ignoreCase = true)) {
+                            val tmpFile = File(cacheDir, "${safeId}_${idx}.part")
+                            var downloaded = false
+                            for (attempt in 0..1) {
+                                var attemptRead = 0L
+                                try {
+                                    if (tmpFile.exists()) tmpFile.delete()
+                                    val req = Request.Builder()
+                                        .url(srcUrl)
+                                        .header("Connection", "close")
+                                        .get()
+                                        .build()
+                                    downloadClient.newCall(req).execute().use { resp ->
+                                        if (resp.isSuccessful) {
+                                            val ct = (resp.header("Content-Type") ?: "").lowercase()
+                                            if (ct.contains("jpeg") || ct.contains("jpg")) ext = "jpg"
+                                            else if (ct.contains("webp")) ext = "webp"
+                                            else if (ct.contains("gif")) ext = "gif"
+                                            else if (ct.contains("png")) ext = "png"
+                                            val body = resp.body
+                                            if (body != null) {
+                                                val cl = body.contentLength()
+                                                if (totalCount == 1 && cl > 0L) singleExpectedBytes.set(cl)
+                                                val buf = ByteArray(16 * 1024)
+                                                FileOutputStream(tmpFile).use { fos ->
+                                                    body.byteStream().use { ins ->
+                                                        while (true) {
+                                                            val n = ins.read(buf)
+                                                            if (n <= 0) break
+                                                            fos.write(buf, 0, n)
+                                                            attemptRead += n
+                                                            totalBytesDown.addAndGet(n.toLong())
+                                                            maybeReportDownload(false)
+                                                        }
+                                                    }
+                                                }
+                                                if (tmpFile.exists() && tmpFile.length() > 0L) {
+                                                    downloaded = true
+                                                }
+                                            }
                                         }
-                                    } else bmp
-                                    val thumbFile = File(cacheDir, "${safeId}_${idx}_thumb.jpg")
-                                    thumbFile.outputStream().use { os ->
-                                        targetBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, os)
                                     }
-                                    targetBmp.recycle()
-                                    localThumb = Uri.fromFile(thumbFile).toString()
+                                } catch (_: Exception) {
+                                    if (attemptRead > 0L) totalBytesDown.addAndGet(-attemptRead)
+                                }
+                                if (downloaded) break
+                                if (attempt == 0) delay(800L)
+                            }
+                            if (downloaded) {
+                                val finalFile = File(cacheDir, "${safeId}_${idx}.${ext}")
+                                if (finalFile.exists()) finalFile.delete()
+                                if (tmpFile.renameTo(finalFile)) {
+                                    savedFile = finalFile
+                                } else {
+                                    tmpFile.copyTo(finalFile, overwrite = true)
+                                    tmpFile.delete()
+                                    savedFile = finalFile
+                                }
+                            } else {
+                                runCatching { if (tmpFile.exists()) tmpFile.delete() }
+                            }
+                        }
+
+                        val fullFile = savedFile
+                        if (fullFile != null && fullFile.exists() && fullFile.length() > 0L) {
+                            localFull = Uri.fromFile(fullFile).toString()
+                            localThumb = localFull
+                            if (ext != "gif") {
+                                runCatching {
+                                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                                    android.graphics.BitmapFactory.decodeFile(fullFile.absolutePath, bounds)
+                                    val maxEdge = maxOf(bounds.outWidth, bounds.outHeight)
+                                    if (maxEdge > 0) {
+                                        var sample = 1
+                                        while (maxEdge / (sample * 2) >= 600) sample *= 2
+                                        val decOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                                        val bmp = android.graphics.BitmapFactory.decodeFile(fullFile.absolutePath, decOpts)
+                                        if (bmp != null) {
+                                            val bw = bmp.width
+                                            val bh = bmp.height
+                                            val targetBmp = if (maxOf(bw, bh) > 600) {
+                                                val scale = 600f / maxOf(bw, bh).toFloat()
+                                                val nw = maxOf(1, (bw * scale).toInt())
+                                                val nh = maxOf(1, (bh * scale).toInt())
+                                                android.graphics.Bitmap.createScaledBitmap(bmp, nw, nh, true).also {
+                                                    if (it !== bmp) bmp.recycle()
+                                                }
+                                            } else bmp
+                                            val thumbFile = File(cacheDir, "${safeId}_${idx}_thumb.jpg")
+                                            thumbFile.outputStream().use { os ->
+                                                targetBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, os)
+                                            }
+                                            targetBmp.recycle()
+                                            localThumb = Uri.fromFile(thumbFile).toString()
+                                        }
+                                    }
                                 }
                             }
                         }
+                    } catch (_: Exception) {
+                        // Gracefully fall back to original URL if download fails
                     }
+                    doneCount.incrementAndGet()
+                    maybeReportDownload(true)
+                    Pair(localFull, localThumb)
                 }
-            } catch (_: Exception) {
-                // Gracefully fall back to original URL if download fails
             }
-            fullList.add(localFull)
-            thumbList.add(localThumb)
-        }
+        }.awaitAll()
 
-        // Enforce 1 GB LRU cap (oldest files pruned only when total exceeds 1 GB)
+        val fullList = results.map { it.first }
+        val thumbList = results.map { it.second }
         runCatching { pruneGenCache(cacheDir, 1024L * 1024L * 1024L) }
-        return Pair(fullList, thumbList)
+        Pair(fullList, thumbList)
     }
 
     private fun pruneGenCache(cacheDir: File, maxBytes: Long) {
