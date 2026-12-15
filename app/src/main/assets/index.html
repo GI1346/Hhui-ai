@@ -2071,6 +2071,331 @@
       background: #DC2626;
     }
 
+
+    /* === Redesigned AI Talk Bottom Drawer & Strip === */
+    .talk-drawer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .talk-drawer.hidden { display: none; }
+    .talk-drawer-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .talk-drawer-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .talk-relay-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .talk-relay-card {
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      border-radius: 11px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .talk-relay-card.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    }
+    .talk-relay-card-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .talk-relay-card-name {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .talk-relay-card-sub {
+      font-size: 10.5px;
+      opacity: 0.72;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .talk-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .talk-preset-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .talk-preset-chip.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+    .talk-drawer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .talk-strip-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .talk-summary-btn {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .talk-summary-btn:active { background: #E2E8F0; }
+    .talk-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .talk-summary-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* === Ultra-Clean Minimalist Local Inpaint Workbench === */
+    .inpaint-view {
+      background: #F5F6F8;
+      padding: 12px 14px 28px !important;
+      gap: 12px !important;
+    }
+    .inpaint-view .wb-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 23, 42, 0.055);
+      border-radius: 20px;
+      padding: 15px 15px 14px;
+      gap: 12px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
+    .inpaint-view .wb-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 24px;
+    }
+    .inpaint-view .wb-step-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0F172A;
+      letter-spacing: -0.01em;
+    }
+    .inpaint-view .wb-step-num {
+      width: 21px;
+      height: 21px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wb-opt-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: #94A3B8;
+      background: transparent;
+      padding: 0;
+    }
+    .wb-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .wb-link-btn {
+      border: none;
+      background: transparent;
+      color: #64748B;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 2px;
+      cursor: pointer;
+      transition: color 0.14s;
+    }
+    .wb-link-btn:active { opacity: 0.65; }
+    .wb-link-btn.accent { color: #2563EB; }
+    .wb-link-btn.danger { color: #94A3B8; font-weight: 500; }
+    .inpaint-view .wb-upload-drop {
+      border: 1px dashed rgba(15, 23, 42, 0.14);
+      border-radius: 16px;
+      background: #FAFBFD;
+      padding: 24px 16px 20px;
+      gap: 8px;
+    }
+    .wb-upload-icon-ring {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #334155;
+      margin-bottom: 2px;
+    }
+    .inpaint-view .wb-base-preview {
+      gap: 10px;
+    }
+    .inpaint-view .wb-thumb-box {
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      background: #F8FAFC;
+      overflow: hidden;
+    }
+    .inpaint-view .wb-thumb-cap {
+      background: #FFFFFF;
+      padding: 7px 10px;
+      font-size: 11px;
+      color: #475569;
+      border-top: 1px solid rgba(15, 23, 42, 0.05);
+    }
+    .wb-model-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: #64748B;
+      background: #F1F5F9;
+      padding: 3px 9px;
+      border-radius: 999px;
+      max-width: 155px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .inpaint-view .wb-prompt {
+      border-radius: 14px;
+      background: #F8FAFC;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      padding: 11px 13px;
+      min-height: 74px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #0F172A;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .inpaint-view .wb-prompt:focus {
+      background: #FFFFFF;
+      border-color: rgba(15, 23, 42, 0.28);
+      outline: none;
+    }
+    .inpaint-view .wb-btn-row {
+      gap: 8px;
+    }
+    .inpaint-view .wb-pri-btn {
+      border-radius: 13px;
+      height: 42px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #111827;
+      color: #FFFFFF;
+      box-shadow: none;
+    }
+    .inpaint-view .wb-sec-btn {
+      border-radius: 13px;
+      height: 42px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #F1F5F9;
+      color: #334155;
+      border: none;
+    }
+    .wb-cand-empty-box {
+      border-radius: 14px;
+      background: #F8FAFC;
+      padding: 14px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+    .inpaint-view .wb-fuse-bar {
+      background: transparent;
+      border: none;
+      border-top: 1px solid rgba(15, 23, 42, 0.06);
+      border-radius: 0;
+      padding: 10px 2px 2px;
+    }
+    .wb-fuse-cta {
+      flex: 0 0 auto;
+      width: 100%;
+      min-height: 46px;
+      height: 46px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .inpaint-view .wb-fused-wrap {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      background: #F8FAFC;
+    }
+
   </style>
 </head>
 <body>
@@ -2114,33 +2439,58 @@
 
       <!-- Dedicated AI Talk Window (Grok-4.7 Multimodal Chat) -->
       <section id="talkView" class="talk-view hidden">
-        <div class="talk-toolbar">
-          <div class="talk-relay-seg" id="talkRelaySeg">
-            <button type="button" class="talk-relay-btn active" data-talk-relay="soon_chat">
-              <span class="talk-mini-dot" id="talkDotSoon"></span>
-              <span>Soon · grok-4.7</span>
-            </button>
-            <button type="button" class="talk-relay-btn" data-talk-relay="s65536_chat">
-              <span class="talk-mini-dot" id="talkDot65536"></span>
-              <span>65535 Heavy · 4.7</span>
-            </button>
-          </div>
-          <div class="talk-toolbar-actions">
-            <button id="btnTalkCtxToggle" type="button" class="talk-ctx-pill on" title="切换是否携带上下文记忆">上下文 开</button>
-            <button id="btnTalkNew" type="button" class="talk-new-btn" title="新开对话">+ 新对话</button>
-          </div>
-        </div>
-
-        <div class="talk-presets" id="talkPresets">
-          <button type="button" class="talk-preset-chip active" data-talk-preset="free">自由对话</button>
-          <button type="button" class="talk-preset-chip" data-talk-preset="reverse">反推提示词</button>
-          <button type="button" class="talk-preset-chip" data-talk-preset="plan">参考图出方案</button>
-          <button type="button" class="talk-preset-chip" data-talk-preset="polish">提示词润色</button>
-        </div>
-
         <div id="talkStream" class="talk-stream"></div>
 
+        <div id="talkDrawer" class="talk-drawer hidden">
+          <div class="talk-drawer-sec">
+            <div class="talk-drawer-label">
+              <span>对话通道</span>
+              <span style="font-weight:500;">OpenAI 兼容多模态</span>
+            </div>
+            <div class="talk-relay-grid" id="talkRelaySeg">
+              <button type="button" class="talk-relay-card active" data-talk-relay="soon_chat">
+                <span class="talk-mini-dot" id="talkDotSoon"></span>
+                <span class="talk-relay-card-main">
+                  <span class="talk-relay-card-name">SoonStudio</span>
+                  <span class="talk-relay-card-sub">grok-4.7 · api.soonstudio.ai</span>
+                </span>
+              </button>
+              <button type="button" class="talk-relay-card" data-talk-relay="s65536_chat">
+                <span class="talk-mini-dot" id="talkDot65536"></span>
+                <span class="talk-relay-card-main">
+                  <span class="talk-relay-card-name">65535 Grok-Heavy</span>
+                  <span class="talk-relay-card-sub">grok-4.7 · api.65536.space</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="talk-drawer-sec">
+            <div class="talk-drawer-label"><span>场景模式</span></div>
+            <div class="talk-preset-grid" id="talkPresets">
+              <button type="button" class="talk-preset-chip active" data-talk-preset="free">自由对话</button>
+              <button type="button" class="talk-preset-chip" data-talk-preset="reverse">反推提示词</button>
+              <button type="button" class="talk-preset-chip" data-talk-preset="plan">出视觉方案</button>
+              <button type="button" class="talk-preset-chip" data-talk-preset="polish">提示词润色</button>
+            </div>
+          </div>
+
+          <div class="talk-drawer-footer">
+            <button id="btnTalkCtxToggle" type="button" class="talk-ctx-pill on" title="切换是否携带上下文记忆">上下文 开</button>
+            <button id="btnTalkNew" type="button" class="talk-new-btn" title="新开对话">+ 新开对话</button>
+          </div>
+        </div>
+
         <div id="talkDock" class="talk-dock">
+          <div class="talk-strip-wrap">
+            <button id="btnToggleTalkDrawer" type="button" class="talk-summary-btn">
+              <span class="talk-summary-left">
+                <span class="talk-mini-dot" id="talkSummaryDot"></span>
+                <span id="talkSummaryText" class="talk-summary-text">SoonStudio · grok-4.7 · 自由对话 · 上下文 开</span>
+              </span>
+              <svg id="talkDrawerChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;transition:transform 0.16s ease;"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+          </div>
           <div id="talkPendingRefs" class="talk-pending-refs"></div>
           <div class="composer-box">
             <button id="btnTalkAddImg" class="icon-btn" type="button" title="上传参考图">
@@ -2157,106 +2507,104 @@
 
       <!-- Standalone Local Inpaint & Fusion Workbench -->
       <section id="inpaintView" class="inpaint-view hidden">
-        <!-- Step 1: Import Base Image & Extract Selection -->
+        <!-- Step 1: Base Image & Crop Selection -->
         <div class="wb-card">
           <div class="wb-card-head">
-            <span class="wb-step-title"><span class="wb-step-num">1</span> 导入底图并裁剪选区</span>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <button id="btnWbPickBase" type="button" class="mini-btn">相册选底图</button>
-              <button id="btnWbCrop" type="button" class="mini-btn hidden" style="color:var(--accent);border-color:rgba(37,99,235,0.35);font-weight:600;">框选重绘区</button>
-              <button id="btnWbClearStep1" type="button" class="mini-btn hidden" style="color:var(--danger);border-color:rgba(220,38,38,0.28);">清除</button>
+            <span class="wb-step-title"><span class="wb-step-num">1</span> 底图与选区</span>
+            <div class="wb-head-actions">
+              <button id="btnWbCrop" type="button" class="wb-link-btn accent hidden">框选区域</button>
+              <button id="btnWbPickBase" type="button" class="wb-link-btn">更换底图</button>
+              <button id="btnWbClearStep1" type="button" class="wb-link-btn danger hidden">清除</button>
             </div>
           </div>
           <input id="wbBaseFileInput" type="file" accept="image/*" class="hidden" />
-          <div id="wbEmptyBase" class="wb-upload-drop">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--text-secondary);"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-            <div style="font-size:13.5px;font-weight:600;">直接上传已有底图开始局部重绘</div>
-            <div style="font-size:11.5px;color:var(--text-muted);">支持本地相册原图，先框选裁剪，再按需附带参考图重绘并无损融合</div>
-            <div style="display:flex;gap:8px;margin-top:4px;">
-              <button id="btnWbUploadNow" type="button" class="wb-pri-btn" style="padding:0 16px;">选择本地底图</button>
-              <button id="btnWbDemoBase" type="button" class="wb-sec-btn" style="padding:0 12px;">载入示例底图</button>
+          <div id="wbEmptyBase" class="wb-upload-drop" style="cursor:pointer;">
+            <div class="wb-upload-icon-ring">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
             </div>
+            <div style="font-size:13.5px;font-weight:700;color:#0F172A;">选择底图开始局部重绘</div>
+            <div style="font-size:11.5px;color:#94A3B8;line-height:1.45;">框选需修改区域，支持 API 重绘或外部图无损融合</div>
+            <button id="btnWbUploadNow" type="button" class="wb-pri-btn" style="min-width:210px;padding:0 28px;height:46px;font-size:14.5px;margin-top:6px;border-radius:999px;pointer-events:none;">从相册选择底图</button>
           </div>
           <div id="wbBasePreview" class="wb-base-preview hidden">
             <div class="wb-thumb-box" id="wbBaseBox" style="position:relative;cursor:pointer;">
               <img id="wbBaseImg" src="" alt="底图" />
               <span class="wb-zoom-pill">查看大图</span>
-              <div class="wb-thumb-cap"><span>完整底图</span><span id="wbBaseDim">-</span></div>
+              <div class="wb-thumb-cap"><span>底图</span><span id="wbBaseDim">-</span></div>
             </div>
             <div class="wb-thumb-box" id="wbCropBox" style="position:relative;cursor:pointer;">
               <img id="wbCropImg" src="" alt="裁剪选区" />
               <span class="wb-zoom-pill" id="wbCropZoomPill">大图 / 保存</span>
-              <div class="wb-thumb-cap"><span>1.2×外扩选区</span><span id="wbCropDim">待框选</span></div>
+              <div class="wb-thumb-cap"><span>1.2× 选区</span><span id="wbCropDim">待框选</span></div>
             </div>
           </div>
         </div>
 
-        <!-- Step 2: Prompt + Optional Extra Reference Images + Send API -->
+        <!-- Step 2: Prompt + Optional Reference Images + Send API -->
         <div class="wb-card">
           <div class="wb-card-head">
-            <span class="wb-step-title"><span class="wb-step-num">2</span> 重绘要求与可选参考图</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="wbModelTag" style="font-size:11px;color:var(--text-secondary);"></span>
-              <button id="btnWbClearStep2" type="button" class="mini-btn" style="color:var(--danger);border-color:rgba(220,38,38,0.28);">清空</button>
+            <span class="wb-step-title"><span class="wb-step-num">2</span> AI 重绘 <span class="wb-opt-tag">可选</span></span>
+            <div class="wb-head-actions">
+              <span id="wbModelTag" class="wb-model-pill"></span>
+              <button id="btnWbClearStep2" type="button" class="wb-link-btn danger">清空</button>
             </div>
           </div>
-          <div style="font-size:11.5px;color:var(--text-secondary);">发送给 API 的图片（选区自动作为主图，可额外追加参考图）：</div>
           <div id="wbRefsRow" class="wb-refs-row"></div>
           <input id="wbExtraRefInput" type="file" accept="image/*" multiple class="hidden" />
-          <textarea id="wbPromptInput" class="wb-prompt" placeholder="输入局部修改要求（例如：把衣服换成米白色针织开衫，保持光影自然）..."></textarea>
+          <textarea id="wbPromptInput" class="wb-prompt" placeholder="描述想修改的细节（如：把外套换成米白色针织开衫，保持自然光影）..."></textarea>
           <div class="wb-btn-row">
-            <button id="btnWbToggleParams" type="button" class="wb-sec-btn">切换模型 / 参数</button>
-            <button id="btnWbSendEdit" type="button" class="wb-pri-btn" disabled>发送 API 局部重绘</button>
+            <button id="btnWbToggleParams" type="button" class="wb-sec-btn" style="flex:0.78;">模型参数</button>
+            <button id="btnWbSendEdit" type="button" class="wb-pri-btn" style="flex:1.22;" disabled>发送 API 重绘</button>
           </div>
           <div id="wbStatusLine" class="hidden" style="font-size:12px;color:var(--accent);display:flex;align-items:center;gap:6px;"></div>
         </div>
 
-        <!-- Step 3: Select Generated Patch Candidate & Local Lossless Fusion -->
+        <!-- Step 3: Patch Candidates & Lossless Fusion -->
         <div class="wb-card">
           <div class="wb-card-head">
-            <span class="wb-step-title"><span class="wb-step-num">3</span> 选中局部图并无损融合</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="wbCandCount" style="font-size:11px;color:var(--text-muted);">暂无候选图</span>
-              <button id="btnWbUploadCand" type="button" class="mini-btn" style="color:var(--accent);border-color:rgba(37,99,235,0.35);font-weight:600;">+ 上传局部图</button>
-              <button id="btnWbClearStep3" type="button" class="mini-btn hidden" style="color:var(--danger);border-color:rgba(220,38,38,0.28);">清空候选</button>
+            <span class="wb-step-title"><span class="wb-step-num">3</span> 融合回底图</span>
+            <div class="wb-head-actions">
+              <span id="wbCandCount" style="font-size:11px;color:#94A3B8;">暂无候选</span>
+              <button id="btnWbUploadCand" type="button" class="wb-link-btn accent">+ 上传局部图</button>
+              <button id="btnWbClearStep3" type="button" class="wb-link-btn danger hidden">清空</button>
             </div>
           </div>
           <input id="wbCandFileInput" type="file" accept="image/*" multiple class="hidden" />
-          <div id="wbCandEmpty" style="border:1.5px dashed var(--border-strong);border-radius:12px;background:var(--bg-app);padding:14px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;">
-            <div style="font-size:12px;color:var(--text-secondary);line-height:1.5;">
-              可等待第 2 步 API 生成自动回填，或<b>直接上传其他 AI 生成好的局部图</b>跳过第 2 步本地无损融合
+          <div id="wbCandEmpty" class="wb-cand-empty-box">
+            <div style="font-size:12px;color:#64748B;line-height:1.45;">
+              等待第 2 步自动回填，或直接上传外部 AI 生成的局部图
             </div>
-            <button id="btnWbUploadCandEmpty" type="button" class="wb-sec-btn" style="flex:0 0 auto;padding:0 16px;height:34px;color:var(--accent);border-color:rgba(37,99,235,0.35);">从相册上传外部局部图</button>
+            <button id="btnWbUploadCandEmpty" type="button" class="wb-sec-btn" style="flex:0 0 auto;padding:0 13px;height:34px;border-radius:999px;font-size:11.5px;color:#0F172A;background:#FFFFFF;border:1px solid rgba(15,23,42,0.1);">上传局部图</button>
           </div>
           <div id="wbCandGrid" class="wb-cand-grid hidden"></div>
           <div class="wb-fuse-bar">
             <div>
-              <div style="font-size:12.5px;font-weight:600;">环带受限色彩匹配 (±24)</div>
-              <div style="font-size:11px;color:var(--text-muted);">自动对齐边缘明暗与色温，消除接缝</div>
+              <div style="font-size:12.5px;font-weight:600;color:#0F172A;">边缘色彩匹配 (±24)</div>
+              <div style="font-size:11px;color:#94A3B8;">自动对齐明暗与色温，消除接缝</div>
             </div>
             <button id="wbToggleColorMatch" type="button" class="toggle on" aria-label="色彩匹配开关"></button>
           </div>
-          <button id="btnWbFuse" type="button" class="wb-pri-btn" style="flex:0 0 auto;width:100%;min-height:46px;height:46px;font-size:14px;border-radius:12px;display:flex;align-items:center;justify-content:center;" disabled>将选中局部图融合回底图</button>
+          <button id="btnWbFuse" type="button" class="wb-pri-btn wb-fuse-cta" disabled>将选中局部图融合回底图</button>
         </div>
 
         <!-- Fused Result Output -->
         <div id="wbFusedCard" class="wb-card hidden">
           <div class="wb-card-head">
-            <span class="wb-step-title">融合完成 · 无损成品</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="wbFusedMeta" style="font-size:11px;color:var(--accent);font-weight:600;"></span>
-              <button id="btnWbClearFused" type="button" class="mini-btn" style="color:var(--danger);border-color:rgba(220,38,38,0.28);">清除</button>
+            <span class="wb-step-title"><span class="wb-step-num" style="background:#DCFCE7;color:#15803D;">✓</span> 无损融合成品</span>
+            <div class="wb-head-actions">
+              <span id="wbFusedMeta" style="font-size:11px;color:#2563EB;font-weight:600;"></span>
+              <button id="btnWbClearFused" type="button" class="wb-link-btn danger">清除</button>
             </div>
           </div>
           <div class="wb-fused-wrap" id="wbFusedBox" style="cursor:pointer;">
             <img id="wbFusedImg" src="" alt="融合成品" />
             <span id="wbFusedBadge" class="compare-badge">局部融合</span>
-            <span class="wb-zoom-pill" style="top:8px;right:8px;">点击放大 / 缩放</span>
+            <span class="wb-zoom-pill" style="top:8px;right:8px;">点击全屏</span>
           </div>
           <div class="wb-btn-row">
-            <button id="btnWbCompare" type="button" class="wb-sec-btn">按住对比底图</button>
-            <button id="btnWbSaveFused" type="button" class="wb-pri-btn">保存无损原图</button>
-            <button id="btnWbContinue" type="button" class="wb-sec-btn">以此图继续重绘</button>
+            <button id="btnWbCompare" type="button" class="wb-sec-btn">按住对比</button>
+            <button id="btnWbSaveFused" type="button" class="wb-pri-btn">保存原图</button>
+            <button id="btnWbContinue" type="button" class="wb-sec-btn">继续重绘</button>
           </div>
         </div>
       </section>
@@ -2510,6 +2858,14 @@
                 <div style="font-size:11px;color:var(--text-muted);">关闭时直连当前所选中转站真实生图</div>
               </div>
               <button id="toggleDemo" class="switch" type="button" aria-label="切换本地模拟"></button>
+            </div>
+
+            <div class="toggle-row" style="align-items:center;">
+              <div>
+                <div style="font-size:12.5px;font-weight:600;">生图本地缓存（防 1 小时过期）</div>
+                <div id="genCacheInfoText" style="font-size:11px;color:var(--text-muted);">上限 1 GB · 超限自动清理最旧缓存</div>
+              </div>
+              <button id="btnClearGenCache" class="mini-btn" type="button" style="color:var(--danger);border-color:rgba(220,38,38,0.28);flex-shrink:0;">清理缓存</button>
             </div>
           </div>
         </div>
@@ -3399,9 +3755,13 @@
                 <div class="user-bubble">${refsHtml}<div class="user-prompt-text ${isLong && !isExpanded ? 'clamped' : ''}">${escapeHtml(promptText)}</div>${expandBtnHtml}</div>
                 <div class="user-meta-row">
                   <span class="msg-meta" style="margin-top:0;">${escapeHtml(msg.paramSummary)}</span>
+                  ${promptText ? `<button type="button" class="reuse-btn" data-copy-user-msg="${msg.id}">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>复制</span>
+                  </button>` : ''}
                   <button type="button" class="reuse-btn" data-reuse-msg="${msg.id}">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-                    <span>复用</span>
+                    <span>引用</span>
                   </button>
                 </div>
               </div>
@@ -4168,6 +4528,17 @@
       function renderWorkbench() {
         const m = getCurrentModel();
         document.getElementById('wbModelTag').textContent = `${m.name} · ${state.ratio} · ${state.resTier}`;
+        const fs1 = document.getElementById('wbFlowStep1');
+        const fs2 = document.getElementById('wbFlowStep2');
+        const fs3 = document.getElementById('wbFlowStep3');
+        if (fs1 && fs2 && fs3) {
+          const hasCrop = !!(wbState.baseUrl && wbState.selectionContext);
+          const hasCands = wbState.candidates && wbState.candidates.length > 0;
+          const hasFused = !!wbState.fusedUrl;
+          fs1.className = 'wb-flow-step ' + (hasCrop ? 'done' : 'active');
+          fs2.className = 'wb-flow-step ' + (hasCands ? 'done' : (hasCrop ? 'active' : ''));
+          fs3.className = 'wb-flow-step ' + (hasFused ? 'done' : (hasCands ? 'active' : ''));
+        }
 
         const hasBase = !!wbState.baseUrl;
         document.getElementById('wbEmptyBase').classList.toggle('hidden', hasBase);
@@ -4601,6 +4972,7 @@
           const defaultTab = wbState.activeMode === 'talk'
             ? (talkState.relayId === 's65536_chat' ? 's65536_chat' : 'soonstudio')
             : (state.relayId || 'soonstudio');
+          if (typeof refreshGenCacheInfo === 'function') refreshGenCacheInfo();
           switchSettingsTab(tabId || defaultTab);
           document.getElementById('settingsModal').classList.add('open');
         }
@@ -4627,6 +4999,35 @@
           if (!btn) return;
           document.getElementById('baseUrl65536Input').value = btn.dataset.line65536;
         });
+        function refreshGenCacheInfo() {
+          const el = document.getElementById('genCacheInfoText');
+          if (!el) return;
+          if (isAndroidBridge && typeof window.HhuiNative.getGenCacheInfo === 'function') {
+            try {
+              const info = JSON.parse(window.HhuiNative.getGenCacheInfo());
+              el.textContent = `已缓存 ${info.count || 0} 张 · ${info.humanSize || '0 MB'}（上限 1 GB，可随时手动清理）`;
+              return;
+            } catch (e) {}
+          }
+          el.textContent = '原生 APK 自动落盘（上限 1 GB，含 600px 缩略图）';
+        }
+        window.refreshGenCacheInfo = refreshGenCacheInfo;
+
+        const btnClearCache = document.getElementById('btnClearGenCache');
+        if (btnClearCache) {
+          btnClearCache.addEventListener('click', () => {
+            if (isAndroidBridge && typeof window.HhuiNative.clearGenCache === 'function') {
+              try {
+                const res = JSON.parse(window.HhuiNative.clearGenCache());
+                refreshGenCacheInfo();
+                showToast(res.ok ? `已清理本地缓存（释放 ${res.freedHuman || '0 MB'}）` : '清理失败');
+                return;
+              } catch (e) {}
+            }
+            showToast('预览模式无本地文件缓存，打包 APK 后生效');
+          });
+        }
+
         document.getElementById('toggleDemo').addEventListener('click', e => {
           state.settings.demoMode = !state.settings.demoMode;
           e.currentTarget.classList.toggle('on', state.settings.demoMode);
@@ -4825,6 +5226,22 @@
             const prevTop = document.getElementById('chatStream').scrollTop;
             renderChatStream(true);
             document.getElementById('chatStream').scrollTop = prevTop;
+            return;
+          }
+          const copyUser = e.target.closest('[data-copy-user-msg]');
+          if (copyUser) {
+            const msg = getActiveSession().messages.find(m => m.id === copyUser.dataset.copyUserMsg);
+            if (msg && msg.prompt) {
+              navigator.clipboard?.writeText(msg.prompt).then(() => showToast('已复制提示词文字')).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = msg.prompt;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('已复制提示词文字');
+              });
+            }
             return;
           }
           const reuse = e.target.closest('[data-reuse-msg]');
@@ -5321,8 +5738,8 @@
 
         const wbBaseInput = document.getElementById('wbBaseFileInput');
         document.getElementById('btnWbPickBase').addEventListener('click', () => wbBaseInput.click());
-        document.getElementById('btnWbUploadNow').addEventListener('click', () => wbBaseInput.click());
-        document.getElementById('btnWbDemoBase').addEventListener('click', () => {
+        document.getElementById('wbEmptyBase')?.addEventListener('click', () => wbBaseInput.click());
+        document.getElementById('btnWbDemoBase')?.addEventListener('click', () => {
           const demoBase = makeDemoImage('示例底图 · 咖啡馆人像', '3:4', '960x1280', 0);
           loadWorkbenchBase(demoBase, true);
         });
@@ -5601,6 +6018,7 @@
             if (update.status) msg.status = update.status;
             if (update.statusText !== undefined) msg.statusText = update.statusText;
             if (Array.isArray(update.images) && update.images.length) msg.images = update.images;
+            if (Array.isArray(update.thumbUrls) && update.thumbUrls.length) msg.thumbUrls = update.thumbUrls;
             if (update.elapsed) msg.elapsed = update.elapsed;
             if (update.error) msg.error = update.error;
             if (update.isFused !== undefined) msg.isFused = !!update.isFused;
@@ -5684,7 +6102,8 @@
         activeId: null,
         pendingImgs: [], // { id, name, dataUrl }
         streaming: false,
-        abortCtrl: null
+        abortCtrl: null,
+        drawerOpen: false
       };
 
       function createTalkSession(title) {
@@ -5887,7 +6306,18 @@
         const s = getActiveTalkSession();
         const turns = Math.floor(s.messages.length / 2);
         ctxBtn.classList.toggle('on', talkState.keepContext);
-        ctxBtn.textContent = talkState.keepContext ? (turns > 0 ? `上下文 ${turns}轮` : '上下文 开') : '单轮模式';
+        ctxBtn.textContent = talkState.keepContext ? (turns > 0 ? `上下文记忆 开 (${turns}轮)` : '上下文记忆 开') : '单轮模式（不带历史）';
+        const curMeta = getTalkRelayMeta(talkState.relayId);
+        const sumDot = document.getElementById('talkSummaryDot');
+        const sumText = document.getElementById('talkSummaryText');
+        const presetLabel = (TALK_PRESETS[talkState.presetId] && TALK_PRESETS[talkState.presetId].label) || '自由对话';
+        const ctxShort = talkState.keepContext ? (turns > 0 ? `上下文 ${turns}轮` : '上下文 开') : '单轮';
+        if (sumDot) sumDot.classList.toggle('on', !!curMeta.apiKey);
+        if (sumText) sumText.textContent = `${curMeta.shortName} · ${curMeta.modelId} · ${presetLabel} · ${ctxShort}`;
+        const drawerEl = document.getElementById('talkDrawer');
+        const chevEl = document.getElementById('talkDrawerChevron');
+        if (drawerEl) drawerEl.classList.toggle('hidden', !talkState.drawerOpen);
+        if (chevEl) chevEl.style.transform = talkState.drawerOpen ? 'rotate(180deg)' : 'rotate(0deg)';
         const inputEl = document.getElementById('talkInput');
         if (inputEl && TALK_PRESETS[talkState.presetId]) {
           inputEl.placeholder = TALK_PRESETS[talkState.presetId].placeholder;
@@ -5964,6 +6394,16 @@
               <div class="talk-msg user">
                 ${imgsHtml}
                 ${m.text ? `<div class="talk-bubble-user">${escapeHtml(m.text)}</div>` : ''}
+                <div class="user-meta-row" style="margin-top:2px;">
+                  ${m.text ? `<button type="button" class="reuse-btn" data-talk-copy-user="${m.id}">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>复制</span>
+                  </button>` : ''}
+                  <button type="button" class="reuse-btn" data-talk-reuse-user="${m.id}">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                    <span>引用</span>
+                  </button>
+                </div>
               </div>
             `;
           }
@@ -6318,6 +6758,19 @@
       }
 
       function bindTalkEvents() {
+        const btnToggleTalkDrawer = document.getElementById('btnToggleTalkDrawer');
+        if (btnToggleTalkDrawer) {
+          btnToggleTalkDrawer.addEventListener('click', () => {
+            talkState.drawerOpen = !talkState.drawerOpen;
+            renderTalkToolbar();
+          });
+        }
+        document.getElementById('talkStream').addEventListener('pointerdown', () => {
+          if (talkState.drawerOpen) {
+            talkState.drawerOpen = false;
+            renderTalkToolbar();
+          }
+        });
         document.getElementById('talkRelaySeg').addEventListener('click', e => {
           const btn = e.target.closest('[data-talk-relay]');
           if (!btn) return;
@@ -6419,6 +6872,48 @@
             navigator.clipboard?.writeText(str).then(() => showToast('提示词已复制')).catch(() => showToast('复制失败'));
             return;
           }
+          const copyUserTalk = e.target.closest('[data-talk-copy-user]');
+          if (copyUserTalk) {
+            const s = getActiveTalkSession();
+            const m = s.messages.find(x => x.id === copyUserTalk.dataset.talkCopyUser);
+            if (m && m.text) {
+              navigator.clipboard?.writeText(m.text).then(() => showToast('已复制文字')).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = m.text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('已复制文字');
+              });
+            }
+            return;
+          }
+          const reuseUserTalk = e.target.closest('[data-talk-reuse-user]');
+          if (reuseUserTalk) {
+            const s = getActiveTalkSession();
+            const m = s.messages.find(x => x.id === reuseUserTalk.dataset.talkReuseUser);
+            if (m) {
+              const tInput = document.getElementById('talkInput');
+              tInput.value = m.text || '';
+              tInput.style.height = 'auto';
+              tInput.style.height = Math.min(tInput.scrollHeight, 120) + 'px';
+              const hasImgs = Array.isArray(m.imgs) && m.imgs.length > 0;
+              if (hasImgs) {
+                talkState.pendingImgs = m.imgs.slice(0, 4).map((u, idx) => ({
+                  id: 'timg_' + Date.now() + '_' + idx,
+                  name: `参考图_${idx + 1}.jpg`,
+                  dataUrl: u
+                }));
+                renderTalkPendingImgs();
+                showToast(m.text ? `已引用文字与 ${talkState.pendingImgs.length} 张参考图` : `已引用 ${talkState.pendingImgs.length} 张参考图`);
+              } else {
+                showToast('已引用文字到输入框');
+              }
+              tInput.focus();
+            }
+            return;
+          }
           const copyAll = e.target.closest('[data-talk-copy]');
           if (copyAll) {
             const s = getActiveTalkSession();
@@ -6479,7 +6974,7 @@
       };
       // In browser preview, open AI Talk directly; in Android APK, open default 对话生图 tab
       if (!isAndroidBridge) {
-        switchAppMode('talk');
+        switchAppMode('inpaint');
       }
     })();
   </script>

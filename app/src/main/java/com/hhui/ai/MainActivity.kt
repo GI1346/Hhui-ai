@@ -496,6 +496,62 @@ class HhuiNativeBridge(
         }
     }
 
+    private fun formatBytesHuman(bytes: Long): String {
+        return when {
+            bytes >= 1024L * 1024L * 1024L -> String.format(java.util.Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+            bytes >= 1024L * 1024L -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
+            bytes >= 1024L -> String.format(java.util.Locale.US, "%.0f KB", bytes / 1024.0)
+            else -> "${bytes} B"
+        }
+    }
+
+    @JavascriptInterface
+    fun getGenCacheInfo(): String {
+        return try {
+            val dir = File(context.applicationContext.filesDir, "gen_cache")
+            var totalBytes = 0L
+            var count = 0
+            if (dir.exists()) {
+                dir.listFiles()?.forEach { f ->
+                    if (f.isFile) {
+                        totalBytes += f.length()
+                        if (!f.name.endsWith("_thumb.jpg")) count++
+                    }
+                }
+            }
+            JSONObject()
+                .put("count", count)
+                .put("totalBytes", totalBytes)
+                .put("humanSize", formatBytesHuman(totalBytes))
+                .toString()
+        } catch (e: Exception) {
+            JSONObject().put("count", 0).put("totalBytes", 0).put("humanSize", "0 MB").toString()
+        }
+    }
+
+    @JavascriptInterface
+    fun clearGenCache(): String {
+        return try {
+            val dir = File(context.applicationContext.filesDir, "gen_cache")
+            var freed = 0L
+            if (dir.exists()) {
+                dir.listFiles()?.forEach { f ->
+                    if (f.isFile) {
+                        freed += f.length()
+                        runCatching { f.delete() }
+                    }
+                }
+            }
+            JSONObject()
+                .put("ok", true)
+                .put("freedBytes", freed)
+                .put("freedHuman", formatBytesHuman(freed))
+                .toString()
+        } catch (e: Exception) {
+            JSONObject().put("ok", false).put("error", e.message ?: "清理失败").toString()
+        }
+    }
+
     private val activeTalkCalls = ConcurrentHashMap<String, Call>()
 
     @JavascriptInterface

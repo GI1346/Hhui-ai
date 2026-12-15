@@ -593,12 +593,128 @@ class GenerationService : Service() {
             resultObj.put("colorMatch", true)
             resultObj.put("colorOffset", fusedRes.appliedOffset.toJson())
         } else {
+            val (cachedFull, cachedThumbs) = cacheGeneratedImages(taskClientId, images, outputFormat)
             val arr = JSONArray()
-            images.forEach { arr.put(it) }
+            cachedFull.forEach { arr.put(it) }
+            val tArr = JSONArray()
+            cachedThumbs.forEach { tArr.put(it) }
             resultObj.put("images", arr)
+            resultObj.put("thumbUrls", tArr)
         }
 
         TaskStore.put(applicationContext, taskClientId, resultObj)
+    }
+
+    private fun cacheGeneratedImages(
+        taskClientId: String,
+        images: List<String>,
+        outputFormat: String
+    ): Pair<List<String>, List<String>> {
+        val cacheDir = File(applicationContext.filesDir, "gen_cache")
+        if (!cacheDir.exists()) cacheDir.mkdirs()
+        val safeId = taskClientId.replace(Regex("[^a-zA-Z0-9_-]"), "_")
+        val fullList = mutableListOf<String>()
+        val thumbList = mutableListOf<String>()
+
+        images.forEachIndexed { idx, srcUrl ->
+            var localFull = srcUrl
+            var localThumb = srcUrl
+            try {
+                var bytes: ByteArray? = null
+                var ext = when (outputFormat.lowercase()) {
+                    "jpeg", "jpg" -> "jpg"
+                    "webp" -> "webp"
+                    "gif" -> "gif"
+                    else -> "png"
+                }
+
+                if (srcUrl.startsWith("data:", ignoreCase = true) && srcUrl.contains(",")) {
+                    val header = srcUrl.substringBefore(",").lowercase()
+                    if (header.contains("jpeg") || header.contains("jpg")) ext = "jpg"
+                    else if (header.contains("webp")) ext = "webp"
+                    else if (header.contains("gif")) ext = "gif"
+                    bytes = android.util.Base64.decode(srcUrl.substringAfter(","), android.util.Base64.DEFAULT)
+                } else if (srcUrl.startsWith("http://", ignoreCase = true) || srcUrl.startsWith("https://", ignoreCase = true)) {
+                    val req = Request.Builder()
+                        .url(srcUrl)
+                        .header("Connection", "close")
+                        .get()
+                        .build()
+                    client.newCall(req).execute().use { resp ->
+                        if (resp.isSuccessful) {
+                            val ct = (resp.header("Content-Type") ?: "").lowercase()
+                            if (ct.contains("jpeg") || ct.contains("jpg")) ext = "jpg"
+                            else if (ct.contains("webp")) ext = "webp"
+                            else if (ct.contains("gif")) ext = "gif"
+                            else if (ct.contains("png")) ext = "png"
+                            bytes = resp.body?.bytes()
+                        }
+                    }
+                }
+
+                val data = bytes
+                if (data != null && data.isNotEmpty()) {
+                    val fullFile = File(cacheDir, "${safeId}_${idx}.${ext}")
+                    fullFile.writeBytes(data)
+                    localFull = Uri.fromFile(fullFile).toString()
+                    localThumb = localFull
+
+                    // Generate lightweight 600px JPEG thumbnail for smooth list scrolling (skip animated gif)
+                    if (ext != "gif") {
+                        runCatching {
+                            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                            val maxEdge = maxOf(bounds.outWidth, bounds.outHeight)
+                            if (maxEdge > 0) {
+                                var sample = 1
+                                while (maxEdge / (sample * 2) >= 600) sample *= 2
+                                val decOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                                val bmp = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, decOpts)
+                                if (bmp != null) {
+                                    val bw = bmp.width
+                                    val bh = bmp.height
+                                    val targetBmp = if (maxOf(bw, bh) > 600) {
+                                        val scale = 600f / maxOf(bw, bh).toFloat()
+                                        val nw = maxOf(1, (bw * scale).toInt())
+                                        val nh = maxOf(1, (bh * scale).toInt())
+                                        android.graphics.Bitmap.createScaledBitmap(bmp, nw, nh, true).also {
+                                            if (it !== bmp) bmp.recycle()
+                                        }
+                                    } else bmp
+                                    val thumbFile = File(cacheDir, "${safeId}_${idx}_thumb.jpg")
+                                    thumbFile.outputStream().use { os ->
+                                        targetBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, os)
+                                    }
+                                    targetBmp.recycle()
+                                    localThumb = Uri.fromFile(thumbFile).toString()
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Gracefully fall back to original URL if download fails
+            }
+            fullList.add(localFull)
+            thumbList.add(localThumb)
+        }
+
+        // Enforce 1 GB LRU cap (oldest files pruned only when total exceeds 1 GB)
+        runCatching { pruneGenCache(cacheDir, 1024L * 1024L * 1024L) }
+        return Pair(fullList, thumbList)
+    }
+
+    private fun pruneGenCache(cacheDir: File, maxBytes: Long) {
+        val files = cacheDir.listFiles()?.filter { it.isFile }?.sortedBy { it.lastModified() } ?: return
+        var total = files.sumOf { it.length() }
+        if (total <= maxBytes) return
+        for (f in files) {
+            if (total <= maxBytes) break
+            val len = f.length()
+            if (f.delete()) {
+                total -= len
+            }
+        }
     }
 
     private fun extractImages(json: JSONObject, outputFormat: String): List<String> {
