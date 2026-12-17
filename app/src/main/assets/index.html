@@ -3074,13 +3074,16 @@
           <div id="selRatioBar" class="sel-ratios">
             <button type="button" class="sel-ratio-pill active" data-sel-ratio="">自由</button>
             <button type="button" class="sel-ratio-pill" data-sel-ratio="1:1">1:1</button>
-            <button type="button" class="sel-ratio-pill" data-sel-ratio="4:3">4:3</button>
-            <button type="button" class="sel-ratio-pill" data-sel-ratio="3:4">3:4</button>
-            <button type="button" class="sel-ratio-pill" data-sel-ratio="16:9">16:9</button>
-            <button type="button" class="sel-ratio-pill" data-sel-ratio="9:16">9:16</button>
             <button type="button" class="sel-ratio-pill" data-sel-ratio="3:2">3:2</button>
             <button type="button" class="sel-ratio-pill" data-sel-ratio="2:3">2:3</button>
+            <button type="button" class="sel-ratio-pill" data-sel-ratio="4:3">4:3</button>
+            <button type="button" class="sel-ratio-pill" data-sel-ratio="3:4">3:4</button>
+            <button type="button" class="sel-ratio-pill" data-sel-ratio="5:4">5:4</button>
+            <button type="button" class="sel-ratio-pill" data-sel-ratio="4:5">4:5</button>
+            <button type="button" class="sel-ratio-pill" data-sel-ratio="16:9">16:9</button>
+            <button type="button" class="sel-ratio-pill" data-sel-ratio="9:16">9:16</button>
             <button type="button" class="sel-ratio-pill" data-sel-ratio="21:9">21:9</button>
+            <button type="button" class="sel-ratio-pill" data-sel-ratio="9:21">9:21</button>
           </div>
           <div class="sel-actions">
             <button id="btnSelCancel" type="button" class="sel-cancel-btn">取消</button>
@@ -5374,11 +5377,12 @@
             };
           }
 
-          // Auto-align model aspect ratio to paddedRect
+          // Auto-align model aspect ratio to chosen ratio (exact match first) or paddedRect
           const m = getCurrentModel();
+          const modelRatios = getModelRatios(m, state.resTier);
           const padRatio = selContext.paddedRect.w / Math.max(1, selContext.paddedRect.h);
-          const closestRatio = findClosestModelRatio(padRatio, getModelRatios(m, state.resTier));
-          state.ratio = closestRatio;
+          const exactChosen = selState.ratioLabel && modelRatios.some(r => r.id === selState.ratioLabel) ? selState.ratioLabel : null;
+          state.ratio = exactChosen || findClosestModelRatio(padRatio, modelRatios);
           renderParams();
 
           // Save extracted crop & SelectionContext into standalone Inpaint Workbench
