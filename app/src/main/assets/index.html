@@ -1082,6 +1082,226 @@
       font-weight: 600;
     }
     .sel-actions { display: flex; gap: 10px; }
+    /* Step 1 Brush Annotation CTA, Banner & Fullscreen Modal */
+    .wb-link-btn.brush-cta {
+      color: #DC2626;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .wb-annotate-bar {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .wb-annotate-bar.has-marks {
+      background: #FEF2F2;
+      border-color: #FECACA;
+      color: #991B1B;
+    }
+    .wb-annotate-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .wb-ann-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .wb-ann-pill.red {
+      background: #DC2626;
+      border-color: #DC2626;
+      color: #fff;
+    }
+    .brush-modal-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: #0F1013;
+      color: #fff;
+      display: none;
+      flex-direction: column;
+    }
+    .brush-modal-shell.open { display: flex; }
+    .brush-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: #18181B;
+      flex-shrink: 0;
+    }
+    .brush-head-left { display: flex; align-items: center; gap: 8px; }
+    .brush-head-title { font-size: 15px; font-weight: 700; }
+    .brush-count-tag {
+      font-size: 11px;
+      color: #A1A1AA;
+      background: rgba(255,255,255,0.08);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .brush-head-right { display: flex; align-items: center; gap: 6px; }
+    .brush-icon-btn {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: #F4F4F5;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .brush-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .brush-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+    .brush-canvas-wrap {
+      position: relative;
+      display: inline-flex;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.16);
+      touch-action: none;
+    }
+    #wbBrushCanvas { display: block; touch-action: none; cursor: crosshair; }
+    .brush-stage-hint {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24,24,27,0.78);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #E4E4E7;
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .brush-foot {
+      background: #18181B;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brush-tool-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .brush-tool-btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      color: #E4E4E7;
+      border-radius: 11px;
+      padding: 8px 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .brush-tool-btn.active { background: #2563EB; border-color: #3B82F6; color: #fff; }
+    .brush-style-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brush-color-dots { display: flex; align-items: center; gap: 8px; }
+    .brush-color-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .brush-color-dot.active {
+      border-color: #fff;
+      transform: scale(1.14);
+      box-shadow: 0 0 0 2px rgba(37,99,235,0.8);
+    }
+    .brush-fill-toggle {
+      display: inline-flex;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .brush-fill-opt {
+      border: none;
+      background: transparent;
+      color: #A1A1AA;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .brush-fill-opt.active { background: #fff; color: #18181B; }
+    .brush-size-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #A1A1AA;
+    }
+    .brush-size-row input[type="range"] { flex: 1; accent-color: #3B82F6; }
+    .brush-size-val { min-width: 40px; text-align: right; color: #F4F4F5; font-weight: 600; }
+    .brush-actions { display: flex; gap: 10px; }
+    .brush-cancel-btn {
+      flex: 1;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: #E4E4E7;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .brush-confirm-btn {
+      flex: 1.4;
+      border: none;
+      background: #2563EB;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
     .sel-cancel-btn {
       flex: 1;
       height: 42px;
@@ -2625,6 +2845,7 @@
           <div class="wb-card-head">
             <span class="wb-step-title"><span class="wb-step-num">1</span> 底图与选区</span>
             <div class="wb-head-actions">
+              <button id="btnWbBrush" type="button" class="wb-link-btn brush-cta hidden">✎ 标注画笔</button>
               <button id="btnWbCrop" type="button" class="wb-link-btn accent hidden">框选区域</button>
               <button id="btnWbPickBase" type="button" class="wb-link-btn">更换底图</button>
               <button id="btnWbClearStep1" type="button" class="wb-link-btn danger hidden">清除</button>
@@ -2649,6 +2870,13 @@
               <img id="wbCropImg" src="" alt="裁剪选区" />
               <span class="wb-zoom-pill" id="wbCropZoomPill">大图 / 保存</span>
               <div class="wb-thumb-cap"><span>1.2× 选区</span><span id="wbCropDim">待框选</span></div>
+            </div>
+          </div>
+          <div id="wbAnnotateBar" class="wb-annotate-bar hidden">
+            <span id="wbAnnotateText">未添加标注 · 可用画圈 / 框选 / 自由画笔指定重绘区</span>
+            <div class="wb-annotate-actions">
+              <button id="btnWbBarBrush" type="button" class="wb-ann-pill red">去标注</button>
+              <button id="btnWbClearBrush" type="button" class="wb-ann-pill hidden">清除标注</button>
             </div>
           </div>
         </div>
@@ -3088,6 +3316,56 @@
           <div class="sel-actions">
             <button id="btnSelCancel" type="button" class="sel-cancel-btn">取消</button>
             <button id="btnSelConfirm" type="button" class="sel-confirm-btn">确认裁剪选区</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fullscreen Brush Annotation Modal (Circle / Rect / Freehand) -->
+      <div id="wbBrushModal" class="brush-modal-shell" role="dialog" aria-modal="true">
+        <div class="brush-head">
+          <div class="brush-head-left">
+            <span class="brush-head-title">标注画笔</span>
+            <span id="wbBrushCountTag" class="brush-count-tag">0 笔</span>
+          </div>
+          <div class="brush-head-right">
+            <button id="btnWbBrushUndo" type="button" class="brush-icon-btn" disabled>撤销</button>
+            <button id="btnWbBrushRedo" type="button" class="brush-icon-btn" disabled>重做</button>
+            <button id="btnWbBrushClear" type="button" class="brush-icon-btn" disabled>清空</button>
+          </div>
+        </div>
+        <div id="wbBrushStage" class="brush-stage">
+          <div id="wbBrushHint" class="brush-stage-hint">当前：画圈 · 在画面上按住拖拽拉出圆圈</div>
+          <div class="brush-canvas-wrap">
+            <canvas id="wbBrushCanvas"></canvas>
+          </div>
+        </div>
+        <div class="brush-foot">
+          <div id="wbBrushToolRow" class="brush-tool-row">
+            <button type="button" class="brush-tool-btn active" data-btool="circle">◯ 画圈</button>
+            <button type="button" class="brush-tool-btn" data-btool="rect">▢ 框选</button>
+            <button type="button" class="brush-tool-btn" data-btool="free">✎ 自由画笔</button>
+          </div>
+          <div class="brush-style-row">
+            <div id="wbBrushColorDots" class="brush-color-dots">
+              <button type="button" class="brush-color-dot active" data-bcolor="#EF4444" style="background:#EF4444;" title="正红"></button>
+              <button type="button" class="brush-color-dot" data-bcolor="#FACC15" style="background:#FACC15;" title="亮黄"></button>
+              <button type="button" class="brush-color-dot" data-bcolor="#22C55E" style="background:#22C55E;" title="荧光绿"></button>
+              <button type="button" class="brush-color-dot" data-bcolor="#3B82F6" style="background:#3B82F6;" title="亮蓝"></button>
+              <button type="button" class="brush-color-dot" data-bcolor="#FFFFFF" style="background:#FFFFFF;" title="纯白"></button>
+            </div>
+            <div id="wbBrushFillToggle" class="brush-fill-toggle">
+              <button type="button" class="brush-fill-opt active" data-bfill="stroke">描边</button>
+              <button type="button" class="brush-fill-opt" data-bfill="fill">半透明涂抹</button>
+            </div>
+          </div>
+          <div class="brush-size-row">
+            <span>笔刷粗细</span>
+            <input id="wbBrushSizeRange" type="range" min="2" max="26" value="6" />
+            <span id="wbBrushSizeVal" class="brush-size-val">6 px</span>
+          </div>
+          <div class="brush-actions">
+            <button id="btnWbBrushCancel" type="button" class="brush-cancel-btn">取消</button>
+            <button id="btnWbBrushConfirm" type="button" class="brush-confirm-btn">确认标注并同步到步骤 2</button>
           </div>
         </div>
       </div>
@@ -5015,6 +5293,9 @@
         baseH: 0,
         cropDataUrl: '',
         cropBase64: '',
+        annotatedCropDataUrl: '',
+        annotatedCropBase64: '',
+        brushStrokes: [],
         selectionContext: null,
         extraRefs: [], // { id, name, mime, dataUrl, base64 }
         candidates: [], // { id, url, patchPath, label }
@@ -5067,20 +5348,40 @@
         }
 
         const hasBase = !!wbState.baseUrl;
+        const hasCropReady = !!(wbState.cropDataUrl && wbState.selectionContext);
+        const activeCropUrl = wbState.annotatedCropDataUrl || wbState.cropDataUrl;
+        const brushCount = Array.isArray(wbState.brushStrokes) ? wbState.brushStrokes.length : 0;
+
         document.getElementById('wbEmptyBase').classList.toggle('hidden', hasBase);
         document.getElementById('wbBasePreview').classList.toggle('hidden', !hasBase);
         document.getElementById('btnWbCrop').classList.toggle('hidden', !hasBase);
+        document.getElementById('btnWbBrush').classList.toggle('hidden', !hasCropReady);
         document.getElementById('btnWbClearStep1').classList.toggle('hidden', !hasBase);
+
+        const annBar = document.getElementById('wbAnnotateBar');
+        if (annBar) {
+          annBar.classList.toggle('hidden', !hasCropReady);
+          annBar.classList.toggle('has-marks', brushCount > 0);
+          document.getElementById('wbAnnotateText').textContent = brushCount > 0
+            ? `已叠加 ${brushCount} 笔标注（仅发给 AI，底图保持干净）`
+            : '未添加标注 · 可用画圈 / 框选 / 自由画笔指定重绘区';
+          document.getElementById('btnWbBarBrush').textContent = brushCount > 0 ? '继续编辑' : '去标注';
+          document.getElementById('btnWbClearBrush').classList.toggle('hidden', brushCount === 0);
+        }
+
         if (hasBase) {
           document.getElementById('wbBaseImg').src = wbState.baseUrl;
           document.getElementById('wbBaseDim').textContent = `${wbState.baseW}×${wbState.baseH}`;
-          if (wbState.cropDataUrl && wbState.selectionContext) {
-            document.getElementById('wbCropImg').src = wbState.cropDataUrl;
+          const zoomPill = document.getElementById('wbCropZoomPill');
+          if (hasCropReady) {
+            document.getElementById('wbCropImg').src = activeCropUrl;
             const p = wbState.selectionContext.paddedRect;
             document.getElementById('wbCropDim').textContent = `${p.w}×${p.h}`;
+            if (zoomPill) zoomPill.textContent = brushCount > 0 ? `已标注(${brushCount}) · 大图/保存` : '大图 / 保存';
           } else {
             document.getElementById('wbCropImg').src = wbState.baseUrl;
             document.getElementById('wbCropDim').textContent = '请点击框选';
+            if (zoomPill) zoomPill.textContent = '大图 / 保存';
           }
         }
 
@@ -5090,8 +5391,8 @@
         if (wbState.cropDataUrl) {
           chipsHtml += `
             <div class="ref-chip selection-ref">
-              <img src="${wbState.cropDataUrl}" alt="裁剪选区" />
-              <span class="ref-sel-badge">待重绘选区</span>
+              <img src="${activeCropUrl}" alt="裁剪选区" />
+              <span class="ref-sel-badge" style="${brushCount > 0 ? 'background:rgba(220,38,38,0.92);' : ''}">${brushCount > 0 ? `已标注(${brushCount}笔)` : '待重绘选区'}</span>
               <button type="button" data-wb-rm-crop="1" title="取消选区图">×</button>
             </div>
           `;
@@ -5177,6 +5478,9 @@
           }
           wbState.cropDataUrl = '';
           wbState.cropBase64 = '';
+          wbState.annotatedCropDataUrl = '';
+          wbState.annotatedCropBase64 = '';
+          wbState.brushStrokes = [];
           wbState.selectionContext = null;
           wbState.candidates = [];
           wbState.selectedCandId = null;
@@ -5232,8 +5536,10 @@
           await Promise.allSettled([...pendingRefPromises]);
         }
         const m = getCurrentModel();
+        const sendCropUrl = wbState.annotatedCropDataUrl || wbState.cropDataUrl;
+        const sendCropB64 = wbState.annotatedCropBase64 || wbState.cropBase64;
         const usedRefs = [
-          { id: 'wb_crop', name: 'selection_patch.png', mime: 'image/png', dataUrl: wbState.cropDataUrl, base64: wbState.cropBase64 },
+          { id: 'wb_crop', name: 'selection_patch.png', mime: 'image/png', dataUrl: sendCropUrl, base64: sendCropB64 },
           ...wbState.extraRefs
         ];
         const wbCount = state.outputFormat === 'svg' ? 1 : Math.max(1, Math.min(10, Number(state.count) || 1));
@@ -5388,6 +5694,9 @@
           // Save extracted crop & SelectionContext into standalone Inpaint Workbench
           wbState.cropDataUrl = cropDataUrl;
           wbState.cropBase64 = cropBase64;
+          wbState.annotatedCropDataUrl = '';
+          wbState.annotatedCropBase64 = '';
+          wbState.brushStrokes = [];
           wbState.selectionContext = selContext;
           document.getElementById('selectionModal').classList.remove('open');
           switchAppMode('inpaint');
@@ -6310,6 +6619,9 @@
           if (e.target.closest('[data-wb-rm-crop]')) {
             wbState.cropDataUrl = '';
             wbState.cropBase64 = '';
+            wbState.annotatedCropDataUrl = '';
+            wbState.annotatedCropBase64 = '';
+            wbState.brushStrokes = [];
             wbState.selectionContext = null;
             renderWorkbench();
             showToast('已取消当前选区图，可重新框选');
@@ -6353,10 +6665,309 @@
         });
         document.getElementById('wbCropBox').addEventListener('click', () => {
           if (wbState.cropDataUrl) {
-            openLightbox(wbState.cropDataUrl, '1.2× 裁剪选区图', 'crop_selection');
+            const viewUrl = wbState.annotatedCropDataUrl || wbState.cropDataUrl;
+            const title = wbState.annotatedCropDataUrl ? '1.2× 裁剪选区图（已标注）' : '1.2× 裁剪选区图';
+            openLightbox(viewUrl, title, 'crop_selection');
           } else if (wbState.baseUrl) {
             openWorkbenchCrop();
           }
+        });
+
+        // ===== Step 1 Fullscreen Brush Annotation Engine (Circle / Rect / Freehand) =====
+        const brushUi = {
+          draftStrokes: [],
+          redoStack: [],
+          tool: 'circle',
+          color: '#EF4444',
+          fillMode: 'stroke',
+          lineWidth: 6,
+          drawing: false,
+          currentStroke: null,
+          imgObj: new Image(),
+          natW: 1,
+          natH: 1
+        };
+        const wbBrushModal = document.getElementById('wbBrushModal');
+        const wbBrushStage = document.getElementById('wbBrushStage');
+        const wbBrushCanvas = document.getElementById('wbBrushCanvas');
+        const wbBctx = wbBrushCanvas.getContext('2d');
+
+        function drawBrushStroke(ctx, stroke, w, h) {
+          const scale = Math.max(w, h) / 540;
+          const lw = Math.max(2, stroke.lineWidth * scale);
+          ctx.save();
+          ctx.strokeStyle = stroke.color;
+          ctx.fillStyle = stroke.color;
+          ctx.lineWidth = lw;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (stroke.tool === 'circle') {
+            const cx = ((stroke.x1 + stroke.x2) / 2) * w;
+            const cy = ((stroke.y1 + stroke.y2) / 2) * h;
+            const rx = Math.abs(stroke.x2 - stroke.x1) * w / 2;
+            const ry = Math.abs(stroke.y2 - stroke.y1) * h / 2;
+            if (rx > 1 || ry > 1) {
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+              if (stroke.fillMode === 'fill') {
+                ctx.globalAlpha = 0.28;
+                ctx.fill();
+                ctx.globalAlpha = 0.95;
+              }
+              ctx.stroke();
+            }
+          } else if (stroke.tool === 'rect') {
+            const x = Math.min(stroke.x1, stroke.x2) * w;
+            const y = Math.min(stroke.y1, stroke.y2) * h;
+            const rw = Math.abs(stroke.x2 - stroke.x1) * w;
+            const rh = Math.abs(stroke.y2 - stroke.y1) * h;
+            if (rw > 1 || rh > 1) {
+              ctx.beginPath();
+              if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(x, y, rw, rh, Math.min(12, Math.min(rw, rh) * 0.15));
+              } else {
+                ctx.rect(x, y, rw, rh);
+              }
+              if (stroke.fillMode === 'fill') {
+                ctx.globalAlpha = 0.28;
+                ctx.fill();
+                ctx.globalAlpha = 0.95;
+              }
+              ctx.stroke();
+            }
+          } else if (stroke.tool === 'free' && stroke.points && stroke.points.length) {
+            ctx.beginPath();
+            const pts = stroke.points;
+            if (stroke.fillMode === 'fill') {
+              ctx.globalAlpha = 0.38;
+              ctx.lineWidth = lw * 2.4;
+            }
+            ctx.moveTo(pts[0].x * w, pts[0].y * h);
+            if (pts.length === 1) {
+              ctx.lineTo(pts[0].x * w + 0.1, pts[0].y * h + 0.1);
+            } else {
+              for (let i = 1; i < pts.length - 1; i++) {
+                const mx = ((pts[i].x + pts[i + 1].x) / 2) * w;
+                const my = ((pts[i].y + pts[i + 1].y) / 2) * h;
+                ctx.quadraticCurveTo(pts[i].x * w, pts[i].y * h, mx, my);
+              }
+              const last = pts[pts.length - 1];
+              ctx.lineTo(last.x * w, last.y * h);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function updateBrushHint() {
+          const map = {
+            circle: '当前：画圈 · 在画面上按住拖拽拉出圆圈',
+            rect: '当前：框选 · 在画面上按住拖拽拉出方框',
+            free: '当前：自由画笔 · 直接涂抹或勾勒需要重绘的区域'
+          };
+          document.getElementById('wbBrushHint').textContent = map[brushUi.tool] || '';
+        }
+
+        function updateBrushToolbar() {
+          document.getElementById('wbBrushCountTag').textContent = `${brushUi.draftStrokes.length} 笔`;
+          document.getElementById('btnWbBrushUndo').disabled = brushUi.draftStrokes.length === 0;
+          document.getElementById('btnWbBrushRedo').disabled = brushUi.redoStack.length === 0;
+          document.getElementById('btnWbBrushClear').disabled = brushUi.draftStrokes.length === 0;
+        }
+
+        function redrawBrushModalCanvas() {
+          const w = wbBrushCanvas.width;
+          const h = wbBrushCanvas.height;
+          wbBctx.clearRect(0, 0, w, h);
+          if (brushUi.imgObj.complete && brushUi.imgObj.naturalWidth) {
+            wbBctx.drawImage(brushUi.imgObj, 0, 0, w, h);
+          }
+          brushUi.draftStrokes.forEach(s => drawBrushStroke(wbBctx, s, w, h));
+          if (brushUi.currentStroke) drawBrushStroke(wbBctx, brushUi.currentStroke, w, h);
+        }
+
+        function sizeBrushModalCanvas() {
+          const rect = wbBrushStage.getBoundingClientRect();
+          const maxW = Math.max(180, rect.width - 28);
+          const maxH = Math.max(180, rect.height - 46);
+          const ratio = brushUi.natW / Math.max(1, brushUi.natH);
+          let dispW = maxW;
+          let dispH = dispW / ratio;
+          if (dispH > maxH) {
+            dispH = maxH;
+            dispW = dispH * ratio;
+          }
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          wbBrushCanvas.style.width = `${Math.round(dispW)}px`;
+          wbBrushCanvas.style.height = `${Math.round(dispH)}px`;
+          wbBrushCanvas.width = Math.round(dispW * dpr);
+          wbBrushCanvas.height = Math.round(dispH * dpr);
+          redrawBrushModalCanvas();
+        }
+
+        function openWorkbenchBrushModal() {
+          if (!wbState.cropDataUrl) {
+            showToast('请先完成步骤 1 框选区域');
+            return;
+          }
+          brushUi.draftStrokes = JSON.parse(JSON.stringify(wbState.brushStrokes || []));
+          brushUi.redoStack = [];
+          brushUi.currentStroke = null;
+          brushUi.drawing = false;
+          brushUi.imgObj = new Image();
+          brushUi.imgObj.onload = () => {
+            brushUi.natW = brushUi.imgObj.naturalWidth || 540;
+            brushUi.natH = brushUi.imgObj.naturalHeight || 540;
+            wbBrushModal.classList.add('open');
+            updateBrushHint();
+            updateBrushToolbar();
+            requestAnimationFrame(() => sizeBrushModalCanvas());
+          };
+          brushUi.imgObj.onerror = () => showToast('加载裁剪选区图失败');
+          brushUi.imgObj.src = wbState.cropDataUrl;
+        }
+
+        function closeWorkbenchBrushModal() {
+          wbBrushModal.classList.remove('open');
+          brushUi.drawing = false;
+          brushUi.currentStroke = null;
+        }
+
+        function getBrushNormPt(e) {
+          const rect = wbBrushCanvas.getBoundingClientRect();
+          return {
+            x: Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width))),
+            y: Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)))
+          };
+        }
+
+        wbBrushCanvas.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          try { wbBrushCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+          const pt = getBrushNormPt(e);
+          brushUi.drawing = true;
+          if (brushUi.tool === 'free') {
+            brushUi.currentStroke = {
+              tool: 'free', color: brushUi.color, fillMode: brushUi.fillMode, lineWidth: brushUi.lineWidth, points: [pt]
+            };
+          } else {
+            brushUi.currentStroke = {
+              tool: brushUi.tool, color: brushUi.color, fillMode: brushUi.fillMode, lineWidth: brushUi.lineWidth,
+              x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y
+            };
+          }
+          redrawBrushModalCanvas();
+        });
+
+        wbBrushCanvas.addEventListener('pointermove', e => {
+          if (!brushUi.drawing || !brushUi.currentStroke) return;
+          e.preventDefault();
+          const pt = getBrushNormPt(e);
+          if (brushUi.currentStroke.tool === 'free') {
+            const pts = brushUi.currentStroke.points;
+            const prev = pts[pts.length - 1];
+            if (Math.hypot(pt.x - prev.x, pt.y - prev.y) > 0.004) pts.push(pt);
+          } else {
+            brushUi.currentStroke.x2 = pt.x;
+            brushUi.currentStroke.y2 = pt.y;
+          }
+          redrawBrushModalCanvas();
+        });
+
+        function finishWbBrushStroke() {
+          if (!brushUi.drawing || !brushUi.currentStroke) return;
+          const s = brushUi.currentStroke;
+          brushUi.drawing = false;
+          brushUi.currentStroke = null;
+          const valid = s.tool === 'free'
+            ? (s.points && s.points.length >= 1)
+            : (Math.hypot(s.x2 - s.x1, s.y2 - s.y1) > 0.012);
+          if (valid) {
+            brushUi.draftStrokes.push(s);
+            brushUi.redoStack = [];
+          }
+          updateBrushToolbar();
+          redrawBrushModalCanvas();
+        }
+        wbBrushCanvas.addEventListener('pointerup', finishWbBrushStroke);
+        wbBrushCanvas.addEventListener('pointercancel', finishWbBrushStroke);
+
+        document.getElementById('wbBrushToolRow').addEventListener('click', e => {
+          const btn = e.target.closest('[data-btool]');
+          if (!btn) return;
+          brushUi.tool = btn.dataset.btool;
+          document.querySelectorAll('#wbBrushToolRow .brush-tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateBrushHint();
+        });
+        document.getElementById('wbBrushColorDots').addEventListener('click', e => {
+          const btn = e.target.closest('[data-bcolor]');
+          if (!btn) return;
+          brushUi.color = btn.dataset.bcolor;
+          document.querySelectorAll('#wbBrushColorDots .brush-color-dot').forEach(b => b.classList.toggle('active', b === btn));
+        });
+        document.getElementById('wbBrushFillToggle').addEventListener('click', e => {
+          const btn = e.target.closest('[data-bfill]');
+          if (!btn) return;
+          brushUi.fillMode = btn.dataset.bfill;
+          document.querySelectorAll('#wbBrushFillToggle .brush-fill-opt').forEach(b => b.classList.toggle('active', b === btn));
+        });
+        document.getElementById('wbBrushSizeRange').addEventListener('input', e => {
+          brushUi.lineWidth = Number(e.target.value) || 6;
+          document.getElementById('wbBrushSizeVal').textContent = `${brushUi.lineWidth} px`;
+        });
+        document.getElementById('btnWbBrushUndo').addEventListener('click', () => {
+          if (!brushUi.draftStrokes.length) return;
+          brushUi.redoStack.push(brushUi.draftStrokes.pop());
+          updateBrushToolbar();
+          redrawBrushModalCanvas();
+        });
+        document.getElementById('btnWbBrushRedo').addEventListener('click', () => {
+          if (!brushUi.redoStack.length) return;
+          brushUi.draftStrokes.push(brushUi.redoStack.pop());
+          updateBrushToolbar();
+          redrawBrushModalCanvas();
+        });
+        document.getElementById('btnWbBrushClear').addEventListener('click', () => {
+          if (!brushUi.draftStrokes.length) return;
+          brushUi.draftStrokes = [];
+          brushUi.redoStack = [];
+          updateBrushToolbar();
+          redrawBrushModalCanvas();
+        });
+        document.getElementById('btnWbBrushCancel').addEventListener('click', closeWorkbenchBrushModal);
+        document.getElementById('btnWbBrushConfirm').addEventListener('click', () => {
+          wbState.brushStrokes = JSON.parse(JSON.stringify(brushUi.draftStrokes));
+          if (wbState.brushStrokes.length > 0) {
+            const c = document.createElement('canvas');
+            c.width = brushUi.natW;
+            c.height = brushUi.natH;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(brushUi.imgObj, 0, 0, c.width, c.height);
+            wbState.brushStrokes.forEach(s => drawBrushStroke(ctx, s, c.width, c.height));
+            const outUrl = c.toDataURL('image/png');
+            wbState.annotatedCropDataUrl = outUrl;
+            wbState.annotatedCropBase64 = outUrl.includes(',') ? outUrl.split(',')[1] : '';
+            showToast(`已合成 ${wbState.brushStrokes.length} 笔标注并同步到步骤 2`);
+          } else {
+            wbState.annotatedCropDataUrl = '';
+            wbState.annotatedCropBase64 = '';
+            showToast('已还原为无标注裁剪选区');
+          }
+          closeWorkbenchBrushModal();
+          renderWorkbench();
+        });
+
+        document.getElementById('btnWbBrush').addEventListener('click', openWorkbenchBrushModal);
+        document.getElementById('btnWbBarBrush').addEventListener('click', openWorkbenchBrushModal);
+        document.getElementById('btnWbClearBrush').addEventListener('click', () => {
+          wbState.brushStrokes = [];
+          wbState.annotatedCropDataUrl = '';
+          wbState.annotatedCropBase64 = '';
+          renderWorkbench();
+          showToast('已清除标注，恢复原始 1.2× 选区');
+        });
+        window.addEventListener('resize', () => {
+          if (wbBrushModal.classList.contains('open')) sizeBrushModalCanvas();
         });
         document.getElementById('wbFusedBox').addEventListener('click', () => {
           if (wbState.fusedUrl) openLightbox(wbState.fusedUrl, '无损融合成品', state.modelId + '_fused');
@@ -6433,6 +7044,9 @@
           wbState.baseH = 0;
           wbState.cropDataUrl = '';
           wbState.cropBase64 = '';
+          wbState.annotatedCropDataUrl = '';
+          wbState.annotatedCropBase64 = '';
+          wbState.brushStrokes = [];
           wbState.selectionContext = null;
           wbState.fusedUrl = '';
           renderWorkbench();
