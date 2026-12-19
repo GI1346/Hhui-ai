@@ -526,7 +526,151 @@
     }
 
     /* Collapsible Param Trigger Strip */
-    .param-strip {
+        /* Built-in Prompt Presets Drawer (Chat Image Gen only) */
+    .preset-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: #FAFAFA;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 8px;
+      max-height: 52vh;
+      overflow-y: auto;
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+    }
+    .preset-drawer.open { display: flex; }
+    .preset-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .preset-drawer-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .preset-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .preset-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .preset-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .preset-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preset-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: #EFF6FF;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .preset-preview-box {
+      background: #F8FAFC;
+      border-radius: 9px;
+      padding: 7px 9px;
+      border: 1px solid #F1F5F9;
+    }
+    .preset-preview {
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .preset-preview.expanded {
+      display: block;
+      -webkit-line-clamp: unset;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .preset-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .preset-expand-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 2px;
+      cursor: pointer;
+    }
+    .preset-btn-group { display: flex; align-items: center; gap: 6px; }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .preset-btn.primary {
+      background: #18181B;
+      border-color: #18181B;
+      color: #fff;
+    }
+    .preset-toggle-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #BFDBFE;
+      background: #EFF6FF;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .preset-toggle-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+.param-strip {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -3067,11 +3211,23 @@
           <div id="nanoExtraGroup" class="hidden"></div>
         </div>
 
-        <!-- Compact Summary Bar to Toggle Folded Params -->
-        <div class="param-strip">
-          <button id="btnToggleParams" class="param-summary-btn" type="button">
+        <!-- Built-in Prompt Presets Drawer (Chat Image Gen only) -->
+        <div id="presetDrawer" class="preset-drawer">
+          <div class="preset-drawer-head">
+            <span class="preset-drawer-title">✦ 内置提示词（2）</span>
+            <button id="btnClosePresetDrawer" type="button" class="mini-btn" style="padding:3px 10px;color:var(--accent);border-color:rgba(37,99,235,0.35);font-weight:600;">收起 ▼</button>
+          </div>
+          <div id="presetList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- Compact Summary Bar to Toggle Folded Params & Prompt Presets -->
+        <div class="param-strip" style="display:flex;align-items:center;gap:6px;">
+          <button id="btnToggleParams" class="param-summary-btn" type="button" style="flex:1;min-width:0;">
             <span id="paramSummaryText" class="param-summary-text">GPT-2.6 Flare · 1:1 · 1K</span>
             <svg id="paramChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;transition:transform 0.16s ease;"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <button id="btnTogglePresets" class="preset-toggle-btn" type="button" title="内置提示词库">
+            <span>✦ 提示词</span>
           </button>
         </div>
 
@@ -4790,6 +4946,7 @@
 
         // Collapse param drawer automatically on send
         if (state.paramsOpen) toggleParamsDrawer(false);
+        if (presetDrawerOpen) togglePresetDrawer(false);
 
         const session = getActiveSession();
         const m = getCurrentModel();
@@ -5099,8 +5256,79 @@
         showToast(isAndroidBridge ? `已保存全部 ${imgs.length} 张原图到相册 Pictures/H辉Ai` : `已开始下载全部 ${imgs.length} 张原图`);
       }
 
+      const BUILTIN_IMAGE_PROMPTS = [
+        {
+          id: 'vertical_character_sheet',
+          title: '竖版通用提示词',
+          tag: '2×2 竖版',
+          content: `人物设定卡，竖版构图，2×2 四格网格，照片级写实，棚拍质感，四格为同一个角色，形象统一，角色身份、发型、五官、年龄、体型、服装在所有格子中保持一致。严格参考上传图中的同一人物、同一服装、同一版型、同一面料材质、同一衣服状态与人物比例。
+第 1 格 正面脸部：胸像构图，正面视角，人物双眼直视镜头，表情自然克制，真实皮肤纹理，可见毛孔，哑光肤质，无化妆。
+第 2 格 脸部侧面：标准 90 度侧面轮廓，五官结构与正面格一致，发型与发际线一致，下颌线自然清晰。
+第 3 格 正面全身（无面部）：从头到脚全身构图，人物正面站立，脸部刻意留白、无五官细节，保留头发轮廓，服装完整可见，姿态自然克制。
+第 4 格 背面：从头到脚全身构图，人物背面站立，服装背面结构清楚，肩背轮廓自然，体型与前三格一致。
+纯白底设定：每格严格纯白底，背景完全纯白，无渐变，无纹理，无阴影背景，无环境背景，四格之间不出现分隔色块。
+棚拍规范：人物使用统一棚拍布光，保留人物自身真实阴影和衣服褶皱阴影，光线干净，避免证件照式平光，人物边缘清晰自然。
+材质规范：严格参考图中服装材质面料以及衣服，布料褶皱自然，皮肤质感统一，人物比例真实，电影级实拍质感。
+每格底部白色小字标注：“正面脸部”“脸部侧面”“正面全身（无面部）”“背面”。
+
+负面提示词
+每格非纯白底，灰底，黑底，渐变底，纹理底，环境背景，室内背景，实景背景，灰色背景，彩色背景，背景阴影，背景污渍，背景噪点，四格人物不一致，不同角色，脸型混乱，五官漂移，发型不一致，年龄感混乱，体型变化，服装不一致，面料变化，衣服颜色变化，额外配饰，背包，饰品，过强补光，暖色调，单张人像，横版构图，多余文字，卡通，插画，手绘，二次元，肢体畸形，比例错误，皮肤塑料感，磨皮过度，过曝，人物阴影缺失。`
+        },
+        {
+          id: 'horizontal_ref_sheet',
+          title: '参考图横版提示词',
+          tag: '1×4 横版',
+          content: `横向四格，从左到右依次排布，严格跟随参考图的裁切范围：参考图是任意取景范围（胸像 / 半身 / 大半身 / 全身等），第 3、4 格和参考图保持一模一样的取景范围。第 1 格：同人物面部放大特写；第 2 格：同人物标准侧面，取景范围跟随参考图；第 3 格：同人物正面，面部模糊，不出现清晰五官，取景范围和参考图一致；第 4 格：同人物标准背面，取景范围和参考图一致。同一个角色，脸型、发型、身材比例、服装款式、色彩、材质完全统一，光影统一，画风统一，无变形，干净纯色背景，四格整齐横向排列，边框分隔清晰，高细节，4K，写实，肢体正常，角色特征全程不变。
+
+负向提示词：
+五官崩坏，面部扭曲，肢体畸形，多指少指，角色长相变化，服装不一样，画风割裂，背景杂乱，文字，水印，logo，分格错乱，人物大小不一致，取景范围不一致，第 3 格出现清晰五官，第 1 格脸部模糊，第 4 格出现正脸，构图偏移，比例错乱`
+        }
+      ];
+      const presetExpandedMap = {};
+      let presetDrawerOpen = false;
+
+      function renderBuiltinPrompts() {
+        const listEl = document.getElementById('presetList');
+        if (!listEl) return;
+        listEl.innerHTML = BUILTIN_IMAGE_PROMPTS.map(item => {
+          const isExp = !!presetExpandedMap[item.id];
+          return `
+            <div class="preset-card">
+              <div class="preset-card-top">
+                <div class="preset-title-group">
+                  <span class="preset-name">${escapeHtml(item.title)}</span>
+                  <span class="preset-tag">${escapeHtml(item.tag)}</span>
+                </div>
+              </div>
+              <div class="preset-preview-box">
+                <div class="preset-preview ${isExp ? 'expanded' : ''}">${escapeHtml(item.content)}</div>
+              </div>
+              <div class="preset-card-actions">
+                <button type="button" class="preset-expand-btn" data-preset-expand="${item.id}">${isExp ? '收起全文 ▲' : '展开全文 ▼'}</button>
+                <div class="preset-btn-group">
+                  <button type="button" class="preset-btn" data-preset-copy="${item.id}">复制</button>
+                  <button type="button" class="preset-btn primary" data-preset-reuse="${item.id}">复用</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function togglePresetDrawer(force) {
+        const next = force !== undefined ? !!force : !presetDrawerOpen;
+        presetDrawerOpen = next;
+        if (next && state.paramsOpen) toggleParamsDrawer(false);
+        const drawer = document.getElementById('presetDrawer');
+        const btn = document.getElementById('btnTogglePresets');
+        if (drawer) drawer.classList.toggle('open', next);
+        if (btn) btn.classList.toggle('active', next);
+        if (next) renderBuiltinPrompts();
+      }
+
       function toggleParamsDrawer(force) {
         state.paramsOpen = force !== undefined ? force : !state.paramsOpen;
+        if (state.paramsOpen && presetDrawerOpen) togglePresetDrawer(false);
         document.getElementById('paramDrawer').classList.toggle('open', state.paramsOpen);
         document.getElementById('btnToggleParams').classList.toggle('open', state.paramsOpen);
         document.getElementById('paramChevron').style.transform = state.paramsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
@@ -5324,7 +5552,10 @@
           document.querySelector('#composerDock .pending-refs').classList.toggle('hidden', isWb);
           document.querySelector('#composerDock .composer-box').classList.toggle('hidden', isWb);
           document.getElementById('btnToggleParams').classList.toggle('hidden', isWb);
+          const presetToggleBtn = document.getElementById('btnTogglePresets');
+          if (presetToggleBtn) presetToggleBtn.classList.toggle('hidden', !isChat);
         }
+        if (!isChat && presetDrawerOpen) togglePresetDrawer(false);
         if ((isChat || isTalk) && state.paramsOpen) toggleParamsDrawer(false);
         renderTopbar();
         renderSessionList();
@@ -5700,7 +5931,7 @@
           wbState.selectionContext = selContext;
           document.getElementById('selectionModal').classList.remove('open');
           switchAppMode('inpaint');
-          showToast(`选区已裁剪（1.2×外扩，比例已自动对齐 ${closestRatio}）`);
+          showToast(`选区已裁剪（1.2×外扩，比例已自动对齐 ${state.ratio}）`);
         } catch (err) {
           showToast(err.message || '提取选区失败');
         }
@@ -5708,6 +5939,59 @@
 
       function bindEvents() {
         document.getElementById('btnToggleParams').addEventListener('click', () => toggleParamsDrawer());
+        const btnTogglePresetsEl = document.getElementById('btnTogglePresets');
+        if (btnTogglePresetsEl) btnTogglePresetsEl.addEventListener('click', () => togglePresetDrawer());
+        const btnClosePresetDrawerEl = document.getElementById('btnClosePresetDrawer');
+        if (btnClosePresetDrawerEl) btnClosePresetDrawerEl.addEventListener('click', () => togglePresetDrawer(false));
+        const presetListEl = document.getElementById('presetList');
+        if (presetListEl) {
+          presetListEl.addEventListener('click', e => {
+            const expBtn = e.target.closest('[data-preset-expand]');
+            if (expBtn) {
+              const id = expBtn.dataset.presetExpand;
+              presetExpandedMap[id] = !presetExpandedMap[id];
+              renderBuiltinPrompts();
+              return;
+            }
+            const copyBtn = e.target.closest('[data-preset-copy]');
+            if (copyBtn) {
+              const item = BUILTIN_IMAGE_PROMPTS.find(x => x.id === copyBtn.dataset.presetCopy);
+              if (item) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(item.content).then(() => showToast('已复制提示词全文')).catch(() => {
+                    const ta = document.createElement('textarea');
+                    ta.value = item.content; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                    document.body.appendChild(ta); ta.select();
+                    try { document.execCommand('copy'); showToast('已复制提示词全文'); } catch (_) { showToast('复制失败'); }
+                    ta.remove();
+                  });
+                } else {
+                  const ta = document.createElement('textarea');
+                  ta.value = item.content; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                  document.body.appendChild(ta); ta.select();
+                  try { document.execCommand('copy'); showToast('已复制提示词全文'); } catch (_) { showToast('复制失败'); }
+                  ta.remove();
+                }
+              }
+              return;
+            }
+            const reuseBtn = e.target.closest('[data-preset-reuse]');
+            if (reuseBtn) {
+              const item = BUILTIN_IMAGE_PROMPTS.find(x => x.id === reuseBtn.dataset.presetReuse);
+              if (item) {
+                const pi = document.getElementById('promptInput');
+                if (pi) {
+                  pi.value = item.content;
+                  pi.style.height = 'auto';
+                  pi.style.height = Math.min(130, pi.scrollHeight) + 'px';
+                  pi.focus();
+                }
+                togglePresetDrawer(false);
+                showToast(`已复用「${item.title}」到输入框`);
+              }
+            }
+          });
+        }
 
         document.getElementById('btnOpenSidebar').addEventListener('click', () => {
           renderSessionList();
