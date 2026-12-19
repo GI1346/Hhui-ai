@@ -3,28 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#F7F7F5" />
+  <meta name="theme-color" content="#F6F5F1" />
   <title>H辉Ai</title>
   <style>
     :root {
-      --bg-page: #EEEEEC;
-      --bg-app: #F7F7F5;
+      --bg-page: #ECEAE4;
+      --bg-app: #F6F5F1;
       --bg-surface: #FFFFFF;
-      --bg-muted: #F0F1EE;
-      --bg-user-bubble: #18181B;
+      --bg-muted: #F0EEE8;
+      --bg-user-bubble: #17171B;
       --text-user-bubble: #FAFAFA;
-      --text-primary: #141518;
-      --text-secondary: #5C6270;
-      --text-muted: #8E95A3;
-      --border: rgba(20, 21, 24, 0.08);
-      --border-strong: rgba(20, 21, 24, 0.16);
-      --accent: #2563EB;
-      --accent-soft: #EFF6FF;
-      --accent-border: rgba(37, 99, 235, 0.28);
+      --text-primary: #16161A;
+      --text-secondary: #5F6572;
+      --text-muted: #8A8F9C;
+      --border: rgba(22, 22, 26, 0.08);
+      --border-strong: rgba(22, 22, 26, 0.16);
+      --accent: #6D5DF6;
+      --accent-soft: #EFECFF;
+      --accent-border: rgba(109, 93, 246, 0.28);
       --danger: #DC2626;
       --success: #059669;
-      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 12px 36px rgba(15, 23, 42, 0.10);
+      --shadow-sm: 0 8px 22px rgba(25, 25, 40, 0.06);
+      --shadow-md: 0 16px 36px rgba(25, 25, 45, 0.14);
+      --brand-grad: linear-gradient(135deg, #6D5DF6, #9B5DE5 55%, #FF8A65);
+      --radius-card: 20px;
+      --radius-pill: 999px;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --font-sans: "PingFang SC", "Noto Sans SC", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
@@ -589,7 +592,7 @@
       font-size: 10.5px;
       font-weight: 600;
       color: var(--accent);
-      background: #EFF6FF;
+      background: #EFECFF;
       padding: 2px 7px;
       border-radius: 999px;
       white-space: nowrap;
@@ -654,8 +657,8 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      border: 1px solid #BFDBFE;
-      background: #EFF6FF;
+      border: 1px solid rgba(109, 93, 246, 0.28);
+      background: #EFECFF;
       color: var(--accent);
       font-size: 12px;
       font-weight: 700;
@@ -1071,14 +1074,14 @@
 
     .ref-chip.selection-ref {
       border-color: var(--accent);
-      box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.22);
+      box-shadow: 0 0 0 1.5px rgba(109, 93, 246,  0.22);
     }
     .ref-sel-badge {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(37, 99, 235, 0.92);
+      background: rgba(109, 93, 246,  0.92);
       color: #fff;
       font-size: 9px;
       font-weight: 600;
@@ -1102,11 +1105,11 @@
       pointer-events: none;
       backdrop-filter: blur(6px);
     }
-    .compare-badge.orig { background: rgba(37, 99, 235, 0.9); }
+    .compare-badge.orig { background: rgba(109, 93, 246,  0.9); }
 
     .mini-btn.active-toggle {
-      background: rgba(37, 99, 235, 0.1);
-      border-color: rgba(37, 99, 235, 0.45);
+      background: rgba(109, 93, 246,  0.1);
+      border-color: rgba(109, 93, 246,  0.45);
       color: var(--accent);
       font-weight: 600;
     }
@@ -1186,7 +1189,7 @@
       height: 13px;
       border-radius: 50%;
       background: #fff;
-      border: 2.5px solid #2563EB;
+      border: 2.5px solid #6D5DF6;
       box-shadow: 0 1px 4px rgba(0,0,0,0.45);
     }
     .sel-handle.nw { left: -14px; top: -14px; }
@@ -1220,8 +1223,8 @@
       cursor: pointer;
     }
     .sel-ratio-pill.active {
-      background: #2563EB;
-      border-color: #2563EB;
+      background: #6D5DF6;
+      border-color: #6D5DF6;
       color: #fff;
       font-weight: 600;
     }
@@ -1375,7 +1378,7 @@
       gap: 5px;
       cursor: pointer;
     }
-    .brush-tool-btn.active { background: #2563EB; border-color: #3B82F6; color: #fff; }
+    .brush-tool-btn.active { background: #6D5DF6; border-color: #6D5DF6; color: #fff; }
     .brush-style-row {
       display: flex;
       align-items: center;
@@ -1395,7 +1398,7 @@
     .brush-color-dot.active {
       border-color: #fff;
       transform: scale(1.14);
-      box-shadow: 0 0 0 2px rgba(37,99,235,0.8);
+      box-shadow: 0 0 0 2px rgba(109, 93, 246, 0.8);
     }
     .brush-fill-toggle {
       display: inline-flex;
@@ -1438,7 +1441,7 @@
     .brush-confirm-btn {
       flex: 1.4;
       border: none;
-      background: #2563EB;
+      background: #6D5DF6;
       color: #fff;
       font-size: 14px;
       font-weight: 700;
@@ -1462,7 +1465,7 @@
       height: 42px;
       border-radius: 12px;
       border: none;
-      background: #2563EB;
+      background: #6D5DF6;
       color: #fff;
       font-size: 13.5px;
       font-weight: 600;
@@ -1492,7 +1495,7 @@
     .spinner {
       width: 12px;
       height: 12px;
-      border: 2px solid rgba(37, 99, 235, 0.25);
+      border: 2px solid rgba(109, 93, 246,  0.25);
       border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
@@ -1792,7 +1795,7 @@
     }
     .wb-cand-item.selected {
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+      box-shadow: 0 0 0 2px rgba(109, 93, 246,  0.2);
     }
     .wb-cand-item img {
       width: 100%;
@@ -2725,7 +2728,7 @@
       transition: color 0.14s;
     }
     .wb-link-btn:active { opacity: 0.65; }
-    .wb-link-btn.accent { color: #2563EB; }
+    .wb-link-btn.accent { color: #6D5DF6; }
     .wb-link-btn.danger { color: #94A3B8; font-weight: 500; }
     .inpaint-view .wb-upload-drop {
       border: 1px dashed rgba(15, 23, 42, 0.14);
@@ -2873,6 +2876,361 @@
     }
     .sel-box { z-index: 3; }
 
+
+    /* ===== UI Redesign v1.0.20+: Warm Porcelain + Ink Black + Purple-Orange Brand Accent ===== */
+    .app-shell {
+      background-color: var(--bg-app);
+      background-image:
+        radial-gradient(circle at 88% 7%, rgba(109, 93, 246, 0.17) 0%, rgba(109, 93, 246, 0) 42%),
+        radial-gradient(circle at 12% 13%, rgba(255, 138, 101, 0.15) 0%, rgba(255, 138, 101, 0) 40%);
+      background-attachment: fixed;
+    }
+
+    /* 1. Topbar */
+    .topbar {
+      height: auto;
+      min-height: 56px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.64);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: none;
+    }
+    .topbar .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(22, 22, 26, 0.08);
+    }
+    .topbar .icon-btn:active { background: rgba(22, 22, 26, 0.08); }
+    .topbar-center {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      overflow: hidden;
+      text-align: left;
+    }
+    .topbar-brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--brand-grad);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px rgba(109, 93, 246, 0.35);
+      flex-shrink: 0;
+    }
+    .topbar-title-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .topbar-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+      max-width: 100%;
+    }
+    .topbar-sub {
+      justify-content: flex-start;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    #topbarSubText {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .key-dot.ready {
+      box-shadow: 0 0 0 3px rgba(18, 183, 106, 0.15);
+    }
+
+    /* 2. Floating Pill 3-Tab Switcher */
+    .mode-bar {
+      background: transparent;
+      border-bottom: none;
+      padding: 6px 14px 8px;
+    }
+    .mode-seg {
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: var(--shadow-sm);
+      padding: 4px;
+    }
+    .mode-tab {
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #6B7280;
+      white-space: nowrap;
+      padding: 7px 4px;
+    }
+    .mode-tab.active {
+      background: #17171B;
+      color: #FFFFFF;
+      box-shadow: 0 8px 18px rgba(20, 20, 28, 0.22);
+    }
+
+    /* 3. Chat Empty State + Pure CSS Gradient Collage */
+    .welcome-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      background: var(--brand-grad);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 800;
+      border: none;
+      box-shadow: 0 12px 26px rgba(109, 93, 246, 0.34);
+    }
+    .welcome-title {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .welcome-collage {
+      width: 100%;
+      max-width: 360px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      grid-template-rows: 86px 86px;
+      gap: 10px;
+      margin: 6px 0 10px;
+      pointer-events: none;
+    }
+    .welcome-collage-tile {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .welcome-collage-tile.tall {
+      grid-row: span 2;
+      background:
+        radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.42), transparent 45%),
+        linear-gradient(155deg, #7C6BFF 0%, #C06CF5 52%, #FF8EB8 100%);
+    }
+    .welcome-collage-tile.wide {
+      background:
+        radial-gradient(circle at 75% 22%, rgba(255, 255, 255, 0.38), transparent 46%),
+        linear-gradient(135deg, #38BDF8 0%, #2DD4BF 60%, #34D399 100%);
+    }
+    .welcome-collage-tile.grid {
+      background:
+        radial-gradient(circle at 30% 75%, rgba(255, 255, 255, 0.35), transparent 45%),
+        linear-gradient(135deg, #FB923C 0%, #F97316 48%, #F43F5E 100%);
+    }
+    .welcome-collage-badge {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .quick-prompts {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quick-prompt-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      color: var(--text-primary);
+      font-weight: 600;
+      transition: border-color 0.16s ease;
+    }
+    .quick-prompt-btn:active, .quick-prompt-btn:hover {
+      border-color: var(--accent);
+    }
+
+    /* 4. Messages & Task Cards */
+    .user-bubble {
+      border-radius: 19px 19px 5px 19px;
+      box-shadow: 0 8px 20px rgba(23, 23, 27, 0.14);
+    }
+    .task-card {
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .task-img-wrap, .slot-tile {
+      border-radius: 16px;
+    }
+    .mini-btn {
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+    }
+
+    /* 5. Floating Glass Bottom Dock */
+    .composer-dock {
+      background: linear-gradient(transparent, rgba(246, 245, 241, 0.96) 28%);
+      border-top: none;
+    }
+    .param-summary-btn {
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+    .param-summary-btn.open {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .preset-toggle-btn {
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+    .preset-toggle-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .param-drawer, .preset-drawer {
+      border-radius: 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .pill { border-radius: var(--radius-pill); }
+    .pill.active {
+      background: #17171B;
+      border-color: #17171B;
+      color: #fff;
+    }
+    .composer-box {
+      border-radius: 26px;
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-md);
+    }
+    .composer-box:focus-within { border-color: var(--accent); }
+    .send-btn, .talk-send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-pill);
+      background: var(--brand-grad);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(109, 93, 246, 0.36);
+    }
+
+    /* 6. AI Talk View */
+    .talk-relay-card { border-radius: 18px; box-shadow: var(--shadow-sm); }
+    .talk-relay-card.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .talk-preset-chip { border-radius: var(--radius-pill); font-weight: 700; }
+    .talk-preset-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 7. Local Inpaint Workbench */
+    .wb-card {
+      position: relative;
+      border-radius: 22px;
+      padding: 15px;
+      box-shadow: var(--shadow-sm);
+    }
+    .wb-card + .wb-card::before {
+      content: "";
+      position: absolute;
+      left: 25px;
+      top: -12px;
+      width: 2px;
+      height: 12px;
+      background: linear-gradient(180deg, rgba(109, 93, 246, 0.36), rgba(109, 93, 246, 0.1));
+      pointer-events: none;
+    }
+    .wb-card-head {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    .wb-step-title {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .wb-head-actions {
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .wb-link-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .wb-step-num {
+      background: #17171B;
+      color: #fff;
+    }
+    .wb-upload-drop {
+      border: 1.5px dashed rgba(109, 93, 246, 0.45);
+      background: linear-gradient(180deg, #FFFFFF 0%, #F5F3FF 100%);
+      border-radius: 18px;
+    }
+    .wb-upload-icon-ring {
+      background: var(--brand-grad);
+      color: #fff;
+      border: none;
+      box-shadow: 0 8px 18px rgba(109, 93, 246, 0.3);
+    }
+    .wb-pri-btn {
+      background: var(--brand-grad);
+      color: #fff;
+      border-radius: 16px;
+      min-height: 44px;
+      box-shadow: 0 8px 18px rgba(109, 93, 246, 0.28);
+    }
+    .wb-sec-btn {
+      border-radius: var(--radius-pill);
+      min-height: 44px;
+      background: #fff;
+    }
+    .wb-cand-item.selected { border-color: var(--accent); }
+    .wb-cand-item.selected .wb-cand-check { background: var(--accent); color: #fff; }
+
+    /* 8. Sidebar, Modal, Toast, Lightbox */
+    .sidebar { border-radius: 0 24px 24px 0; box-shadow: var(--shadow-md); }
+    .modal-card { border-radius: 24px; box-shadow: var(--shadow-md); }
+    .modal-title { font-weight: 800; }
+    .toast {
+      background: #17171B;
+      color: #fff;
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-md);
+    }
+    .lb-btn-pri, .lb-btn-sec, .lb-zoom-badge { border-radius: var(--radius-pill); }
   </style>
 </head>
 <body>
@@ -2886,10 +3244,13 @@
           </button>
         </div>
         <div class="topbar-center">
-          <div id="topbarTitle" class="topbar-title">H辉Ai</div>
-          <div class="topbar-sub">
-            <span id="keyStatusDot" class="key-dot"></span>
-            <span id="topbarSubText">点击右上角填入 Key</span>
+          <span class="topbar-brand-mark" aria-hidden="true">H</span>
+          <div class="topbar-title-col">
+            <div id="topbarTitle" class="topbar-title">H辉Ai</div>
+            <div class="topbar-sub">
+              <span id="keyStatusDot" class="key-dot"></span>
+              <span id="topbarSubText">点击右上角填入 Key</span>
+            </div>
           </div>
         </div>
         <div class="topbar-right">
@@ -2905,9 +3266,9 @@
       <!-- Top Mode Switcher -->
       <div class="mode-bar">
         <div class="mode-seg">
-          <button id="tabModeChat" type="button" class="mode-tab active">对话生图</button>
-          <button id="tabModeTalk" type="button" class="mode-tab">AI 对话</button>
-          <button id="tabModeInpaint" type="button" class="mode-tab">局部重绘</button>
+          <button id="tabModeChat" type="button" class="mode-tab active">✦ 对话生图</button>
+          <button id="tabModeTalk" type="button" class="mode-tab">◐ AI 对话</button>
+          <button id="tabModeInpaint" type="button" class="mode-tab">◧ 局部重绘</button>
         </div>
       </div>
 
@@ -3077,7 +3438,7 @@
           <div class="wb-card-head">
             <span class="wb-step-title"><span class="wb-step-num" style="background:#DCFCE7;color:#15803D;">✓</span> 无损融合成品</span>
             <div class="wb-head-actions">
-              <span id="wbFusedMeta" style="font-size:11px;color:#2563EB;font-weight:600;"></span>
+              <span id="wbFusedMeta" style="font-size:11px;color:#6D5DF6;font-weight:600;"></span>
               <button id="btnWbClearFused" type="button" class="wb-link-btn danger">清除</button>
             </div>
           </div>
@@ -3100,7 +3461,7 @@
         <div id="paramDrawer" class="param-drawer">
           <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0 8px;margin-bottom:6px;border-bottom:1px solid var(--border);">
             <span style="font-size:12.5px;font-weight:700;color:var(--text-primary);">模型与参数设置</span>
-            <button id="btnCloseParamDrawer" type="button" class="mini-btn" style="padding:3px 10px;color:var(--accent);border-color:rgba(37,99,235,0.35);font-weight:600;">完成 / 收起 ▼</button>
+            <button id="btnCloseParamDrawer" type="button" class="mini-btn" style="padding:3px 10px;color:var(--accent);border-color:rgba(109, 93, 246, 0.35);font-weight:600;">完成 / 收起 ▼</button>
           </div>
           <div class="drawer-group">
             <div class="drawer-label">
@@ -3215,7 +3576,7 @@
         <div id="presetDrawer" class="preset-drawer">
           <div class="preset-drawer-head">
             <span class="preset-drawer-title">✦ 内置提示词（2）</span>
-            <button id="btnClosePresetDrawer" type="button" class="mini-btn" style="padding:3px 10px;color:var(--accent);border-color:rgba(37,99,235,0.35);font-weight:600;">收起 ▼</button>
+            <button id="btnClosePresetDrawer" type="button" class="mini-btn" style="padding:3px 10px;color:var(--accent);border-color:rgba(109, 93, 246, 0.35);font-weight:600;">收起 ▼</button>
           </div>
           <div id="presetList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
@@ -4092,7 +4453,8 @@
           return;
         }
         const session = getActiveSession();
-        document.getElementById('topbarTitle').textContent = session.title;
+        const isInpaintMode = (typeof wbState !== 'undefined' && wbState.activeMode === 'inpaint');
+        document.getElementById('topbarTitle').textContent = isInpaintMode ? '局部重绘工作台' : session.title;
         const relay = getCurrentRelay();
         const rcfg = getRelayConfig(relay.id);
         const host = hostOfUrl(rcfg.baseUrl, hostOfUrl(relay.defaultBaseUrl, relay.shortName));
@@ -4319,9 +4681,14 @@
         if (!session.messages.length) {
           stream.innerHTML = `
             <div class="welcome-empty">
-              <div class="welcome-mark">H</div>
-              <div class="welcome-title">H辉Ai 生图工作台</div>
+              <div class="welcome-mark" aria-hidden="true">H</div>
+              <div class="welcome-title">今天想画什么？</div>
               <div class="welcome-sub">下方输入提示词即可生成，点击参数栏可展开切换模型与比例</div>
+              <div class="welcome-collage" aria-hidden="true">
+                <div class="welcome-collage-tile tall"><span class="welcome-collage-badge">9:16</span></div>
+                <div class="welcome-collage-tile wide"><span class="welcome-collage-badge">16:9</span></div>
+                <div class="welcome-collage-tile grid"><span class="welcome-collage-badge">2×2</span></div>
+              </div>
               <div class="quick-prompts">
                 ${QUICK_IDEAS.map((txt, i) => `<button type="button" class="quick-prompt-btn" data-quick="${i}">${escapeHtml(txt)}</button>`).join('')}
               </div>
@@ -4849,7 +5216,7 @@
         g.addColorStop(1, idx % 2 === 0 ? '#CBD5E1' : '#D6D3CD');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, cw, ch);
-        ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+        ctx.fillStyle = 'rgba(109, 93, 246,  0.14)';
         ctx.beginPath();
         ctx.arc(cw * 0.5, ch * 0.42, Math.min(cw, ch) * 0.24, 0, Math.PI * 2);
         ctx.fill();
@@ -5654,7 +6021,7 @@
           const candItemsHtml = wbState.candidates.map((c, idx) => {
             const sel = c.id === wbState.selectedCandId;
             const extBadge = c.isExternal
-              ? `<span style="position:absolute;bottom:6px;left:6px;padding:1px 6px;border-radius:999px;background:rgba(37,99,235,0.85);color:#fff;font-size:10px;font-weight:600;pointer-events:none;">外部上传</span>`
+              ? `<span style="position:absolute;bottom:6px;left:6px;padding:1px 6px;border-radius:999px;background:rgba(109, 93, 246, 0.85);color:#fff;font-size:10px;font-weight:600;pointer-events:none;">外部上传</span>`
               : '';
             return `
               <div class="wb-cand-item ${sel ? 'selected' : ''}" data-wb-zoom-cand="${c.id}" style="cursor:pointer;">
