@@ -6890,7 +6890,8 @@
         // Fullscreen Lightbox: Pinch-to-Zoom, Pan, Double-Tap & Long-Press Save
         const lbView = {
           scale: 1, tx: 0, ty: 0,
-          pinching: false, startDist: 0, startScale: 1,
+          pinching: false, hadPinch: false, startDist: 0, startScale: 1,
+          pinchContentX: 0, pinchContentY: 0,
           dragging: false, startX: 0, startY: 0, startTx: 0, startTy: 0,
           lastTapTs: 0, lastTouchTs: 0,
           singleTapTimer: null, longPressTimer: null, longPressFired: false,
@@ -6900,6 +6901,34 @@
         const lbStageEl = document.getElementById('lightboxStage');
         const lbZoomBadge = document.getElementById('lightboxZoomBadge');
 
+        function clampLightboxOffset() {
+          if (lbView.scale <= 1.01) {
+            lbView.tx = 0;
+            lbView.ty = 0;
+            return;
+          }
+          const stageW = lbStageEl.clientWidth || window.innerWidth;
+          const stageH = lbStageEl.clientHeight || window.innerHeight;
+          const imgW = lbImgEl.offsetWidth || stageW;
+          const imgH = lbImgEl.offsetHeight || stageH;
+          const maxTx = Math.max(0, (imgW * lbView.scale - stageW) / 2);
+          const maxTy = Math.max(0, (imgH * lbView.scale - stageH) / 2);
+          lbView.tx = Math.max(-maxTx, Math.min(maxTx, lbView.tx));
+          lbView.ty = Math.max(-maxTy, Math.min(maxTy, lbView.ty));
+        }
+        function zoomLightboxAroundPoint(clientX, clientY, targetScale, animate) {
+          const rect = lbStageEl.getBoundingClientRect();
+          const ptX = clientX - (rect.left + rect.width / 2);
+          const ptY = clientY - (rect.top + rect.height / 2);
+          const contentX = (ptX - lbView.tx) / lbView.scale;
+          const contentY = (ptY - lbView.ty) / lbView.scale;
+          const nextScale = Math.max(1, Math.min(5, targetScale));
+          lbView.scale = nextScale;
+          lbView.tx = ptX - contentX * nextScale;
+          lbView.ty = ptY - contentY * nextScale;
+          clampLightboxOffset();
+          applyLightboxTransform(!!animate);
+        }
         function applyLightboxTransform(animate) {
           lbImgEl.style.transition = animate ? 'transform 0.18s ease-out' : 'none';
           lbImgEl.style.transform = `translate3d(${lbView.tx}px, ${lbView.ty}px, 0) scale(${lbView.scale})`;
@@ -6959,17 +6988,23 @@
           if (e.touches.length === 2) {
             clearLbSingleTap();
             lbView.pinching = true;
+            lbView.hadPinch = true;
             lbView.dragging = false;
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
-            lbView.startDist = Math.hypot(dx, dy) || 1;
+            const t0 = e.touches[0], t1 = e.touches[1];
+            lbView.startDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY) || 1;
             lbView.startScale = lbView.scale;
+            const rect = lbStageEl.getBoundingClientRect();
+            const midX = (t0.clientX + t1.clientX) / 2 - (rect.left + rect.width / 2);
+            const midY = (t0.clientY + t1.clientY) / 2 - (rect.top + rect.height / 2);
+            lbView.pinchContentX = (midX - lbView.tx) / lbView.scale;
+            lbView.pinchContentY = (midY - lbView.ty) / lbView.scale;
             return;
           }
           if (e.touches.length === 1) {
             const t = e.touches[0];
             lbView.dragging = true;
             lbView.pinching = false;
+            lbView.hadPinch = false;
             lbView.startX = t.clientX;
             lbView.startY = t.clientY;
             lbView.startTx = lbView.tx;
@@ -6983,11 +7018,16 @@
             e.preventDefault();
             clearLbLongPress();
             clearLbSingleTap();
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
-            const dist = Math.hypot(dx, dy) || 1;
-            lbView.scale = Math.max(1, Math.min(5, lbView.startScale * (dist / lbView.startDist)));
-            if (lbView.scale <= 1.01) { lbView.tx = 0; lbView.ty = 0; }
+            const t0 = e.touches[0], t1 = e.touches[1];
+            const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY) || 1;
+            const nextScale = Math.max(1, Math.min(5, lbView.startScale * (dist / lbView.startDist)));
+            const rect = lbStageEl.getBoundingClientRect();
+            const curMidX = (t0.clientX + t1.clientX) / 2 - (rect.left + rect.width / 2);
+            const curMidY = (t0.clientY + t1.clientY) / 2 - (rect.top + rect.height / 2);
+            lbView.scale = nextScale;
+            lbView.tx = curMidX - lbView.pinchContentX * nextScale;
+            lbView.ty = curMidY - lbView.pinchContentY * nextScale;
+            clampLightboxOffset();
             applyLightboxTransform(false);
             return;
           }
@@ -7003,6 +7043,7 @@
               e.preventDefault();
               lbView.tx = lbView.startTx + dx;
               lbView.ty = lbView.startTy + dy;
+              clampLightboxOffset();
               applyLightboxTransform(false);
             }
           }
@@ -7012,40 +7053,52 @@
           if (e.target.closest('#lightboxZoomBadge')) return;
           lbView.lastTouchTs = Date.now();
           clearLbLongPress();
+          if (e.touches.length === 1 && lbView.pinching) {
+            // Seamless 2->1 finger transition without jump or accidental tap-close
+            const t = e.touches[0];
+            lbView.pinching = false;
+            lbView.dragging = true;
+            lbView.startX = t.clientX;
+            lbView.startY = t.clientY;
+            lbView.startTx = lbView.tx;
+            lbView.startTy = lbView.ty;
+            return;
+          }
           if (e.touches.length === 0) {
-            if (!lbView.pinching && !lbView.longPressFired && e.changedTouches.length === 1) {
+            if (!lbView.hadPinch && !lbView.pinching && !lbView.longPressFired && e.changedTouches.length === 1) {
               const t = e.changedTouches[0];
               const moved = Math.hypot(t.clientX - lbView.startX, t.clientY - lbView.startY);
               if (moved < 12) {
                 if (e.cancelable) e.preventDefault();
                 e.stopPropagation();
                 lbView.pinching = false;
+                lbView.hadPinch = false;
                 lbView.dragging = false;
                 closeLightbox();
                 return;
               }
             }
             lbView.pinching = false;
+            lbView.hadPinch = false;
             lbView.dragging = false;
             if (lbView.scale <= 1.02) resetLightboxTransform(true);
+            else { clampLightboxOffset(); applyLightboxTransform(true); }
           }
         });
-        lbStageEl.addEventListener('touchcancel', () => { clearLbLongPress(); clearLbSingleTap(); lbView.pinching = false; lbView.dragging = false; });
+        lbStageEl.addEventListener('touchcancel', () => { clearLbLongPress(); clearLbSingleTap(); lbView.pinching = false; lbView.hadPinch = false; lbView.dragging = false; });
 
         // Desktop wheel zoom + single click to close + double click to zoom + mouse long-press for preview testing
         lbStageEl.addEventListener('wheel', e => {
           e.preventDefault();
           clearLbSingleTap();
           const factor = e.deltaY < 0 ? 1.15 : 0.87;
-          lbView.scale = Math.max(1, Math.min(5, lbView.scale * factor));
-          if (lbView.scale <= 1.01) { lbView.tx = 0; lbView.ty = 0; }
-          applyLightboxTransform(false);
+          zoomLightboxAroundPoint(e.clientX, e.clientY, lbView.scale * factor, false);
         }, { passive: false });
         lbStageEl.addEventListener('dblclick', e => {
           if (e.target.closest('#lightboxZoomBadge')) return;
           clearLbSingleTap();
           if (lbView.scale > 1.2) resetLightboxTransform(true);
-          else { lbView.scale = 2.5; lbView.tx = 0; lbView.ty = 0; applyLightboxTransform(true); }
+          else zoomLightboxAroundPoint(e.clientX, e.clientY, 2.5, true);
         });
         lbStageEl.addEventListener('mousedown', e => {
           if (e.button !== 0 || e.target.closest('#lightboxZoomBadge')) return;
