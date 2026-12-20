@@ -416,6 +416,41 @@ class HhuiNativeBridge(
     }
 
     @JavascriptInterface
+    fun saveVideo(url: String, filename: String) {
+        scope.launch {
+            try {
+                if (url.isBlank()) return@launch
+                val safeName = if (filename.endsWith(".mp4", ignoreCase = true)) filename else "${filename}.mp4"
+                val req = Request.Builder().url(url).get().build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@launch
+                    val bodyStream = resp.body?.byteStream() ?: return@launch
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val cv = ContentValues().apply {
+                            put(MediaStore.Video.Media.DISPLAY_NAME, safeName)
+                            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/H辉Ai")
+                            put(MediaStore.Video.Media.IS_PENDING, 1)
+                        }
+                        val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv) ?: return@launch
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            bodyStream.copyTo(out)
+                        }
+                        cv.clear()
+                        cv.put(MediaStore.Video.Media.IS_PENDING, 0)
+                        context.contentResolver.update(uri, cv, null, null)
+                    } else {
+                        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "H辉Ai")
+                        if (!dir.exists()) dir.mkdirs()
+                        val outFile = File(dir, safeName)
+                        FileOutputStream(outFile).use { out -> bodyStream.copyTo(out) }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    @JavascriptInterface
     fun saveImagesBatch(itemsJson: String) {
         scope.launch {
             try {

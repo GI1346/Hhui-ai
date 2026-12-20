@@ -2108,6 +2108,7 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
+      overflow: hidden;
       background: var(--bg-canvas);
     }
     .talk-toolbar {
@@ -2229,6 +2230,8 @@
     .talk-stream {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
       padding: 14px 12px 18px;
       display: flex;
       flex-direction: column;
@@ -3083,6 +3086,54 @@
     .task-img-wrap, .slot-tile {
       border-radius: 16px;
     }
+    .task-video-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #111116;
+      border: 1px solid rgba(23, 23, 27, 0.08);
+    }
+    .task-video {
+      width: 100%;
+      max-height: 360px;
+      display: block;
+      background: #0d0d12;
+      object-fit: contain;
+    }
+    .video-only-hint {
+      font-size: 11.5px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .talk-param-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .talk-param-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .talk-param-chip.active {
+      background: #17171B;
+      border-color: #17171B;
+      color: #fff;
+    }
     .mini-btn {
       border-radius: var(--radius-pill);
       font-weight: 700;
@@ -3148,6 +3199,15 @@
     .talk-relay-card.active {
       background: var(--accent-soft);
       border-color: var(--accent);
+      color: var(--text-primary);
+      box-shadow: 0 2px 10px rgba(109, 93, 246, 0.14);
+    }
+    .talk-relay-card.active .talk-relay-card-name {
+      color: var(--text-primary);
+    }
+    .talk-relay-card.active .talk-relay-card-sub {
+      color: var(--text-secondary);
+      opacity: 0.85;
     }
     .talk-preset-chip { border-radius: var(--radius-pill); font-weight: 700; }
     .talk-preset-chip.active {
@@ -3231,6 +3291,48 @@
       box-shadow: var(--shadow-md);
     }
     .lb-btn-pri, .lb-btn-sec, .lb-zoom-badge { border-radius: var(--radius-pill); }
+
+    /* Follow-Reference Ratio Pill & Ref-Chip Target Badges */
+    .ratio-pill.follow-pill.active {
+      background: var(--brand-grad);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(109, 93, 246, 0.28);
+    }
+    .ratio-pill.follow-pill.active .ratio-px {
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .ref-chip.follow-target {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 2.5px rgba(109, 93, 246, 0.28);
+    }
+    .ref-idx-pill {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      background: rgba(23, 23, 27, 0.72);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+    .ref-follow-tag {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(109, 93, 246, 0.92);
+      color: #fff;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 1px 2px;
+      line-height: 1.25;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -3293,11 +3395,18 @@
                   <span class="talk-relay-card-sub">grok-4.7 · api.soonstudio.ai</span>
                 </span>
               </button>
-              <button type="button" class="talk-relay-card" data-talk-relay="s65536_chat">
-                <span class="talk-mini-dot" id="talkDot65536"></span>
+              <button type="button" class="talk-relay-card" data-talk-relay="agnes_chat">
+                <span class="talk-mini-dot" id="talkDotAgnes"></span>
                 <span class="talk-relay-card-main">
-                  <span class="talk-relay-card-name">65535 Grok-Heavy</span>
-                  <span class="talk-relay-card-sub">grok-4.7 · api.65536.space</span>
+                  <span class="talk-relay-card-name">Agnes 3.0 Pro</span>
+                  <span class="talk-relay-card-sub">agnes-3.0-pro · 1M上下文</span>
+                </span>
+              </button>
+              <button type="button" class="talk-relay-card" data-talk-relay="agnes_flash">
+                <span class="talk-mini-dot" id="talkDotAgnesFlash"></span>
+                <span class="talk-relay-card-main">
+                  <span class="talk-relay-card-name">Agnes 3.0 Flash</span>
+                  <span class="talk-relay-card-sub">agnes-3.0-flash · 512K/免费体验</span>
                 </span>
               </button>
             </div>
@@ -3310,6 +3419,36 @@
               <button type="button" class="talk-preset-chip" data-talk-preset="reverse">反推提示词</button>
               <button type="button" class="talk-preset-chip" data-talk-preset="plan">出视觉方案</button>
               <button type="button" class="talk-preset-chip" data-talk-preset="polish">提示词润色</button>
+            </div>
+          </div>
+
+          <div class="talk-drawer-sec" id="talkParamsSec">
+            <div class="talk-drawer-label">
+              <span>对话参数 (temperature / max_tokens / thinking)</span>
+              <span id="talkParamsSummary" style="font-weight:500;">0.7 · 自动</span>
+            </div>
+            <div class="talk-param-grid" id="talkTempPills" style="margin-bottom:6px;">
+              <span style="font-size:11px;color:var(--text-muted);margin-right:2px;">温度</span>
+              <button type="button" class="talk-param-chip" data-talk-temp="0.3">0.3 严谨</button>
+              <button type="button" class="talk-param-chip active" data-talk-temp="0.7">0.7 均衡</button>
+              <button type="button" class="talk-param-chip" data-talk-temp="1.0">1.0 创意</button>
+            </div>
+            <div class="talk-param-grid" id="talkMaxTokPills" style="margin-bottom:6px;">
+              <span style="font-size:11px;color:var(--text-muted);margin-right:2px;">上限</span>
+              <button type="button" class="talk-param-chip active" data-talk-maxtok="0">自动</button>
+              <button type="button" class="talk-param-chip" data-talk-maxtok="4096">4K</button>
+              <button type="button" class="talk-param-chip" data-talk-maxtok="8192">8K</button>
+              <button type="button" class="talk-param-chip" data-talk-maxtok="16384">16K</button>
+            </div>
+            <div class="talk-param-grid" id="talkTopPPills" style="margin-bottom:6px;">
+              <span style="font-size:11px;color:var(--text-muted);margin-right:2px;">top_p</span>
+              <button type="button" class="talk-param-chip active" data-talk-topp="0">默认</button>
+              <button type="button" class="talk-param-chip" data-talk-topp="0.9">0.9</button>
+              <button type="button" class="talk-param-chip" data-talk-topp="0.95">0.95</button>
+            </div>
+            <div class="talk-param-grid" id="talkThinkRow">
+              <span style="font-size:11px;color:var(--text-muted);margin-right:2px;">深度思考</span>
+              <button type="button" class="talk-param-chip active" id="btnTalkThinkToggle">思考 开</button>
             </div>
           </div>
 
@@ -3560,6 +3699,65 @@
               <div id="thinkingPills" class="pill-row"></div>
             </div>
 
+            <div class="drawer-group hidden" id="agnesResponseWrap">
+              <div class="drawer-label">
+                <span>返回格式 (extra_body.response_format)</span>
+                <span id="drawerAgnesRespVal" class="drawer-val">url</span>
+              </div>
+              <div id="agnesRespPills" class="pill-row"></div>
+            </div>
+
+            <div class="drawer-group hidden" id="videoExtraWrap">
+              <div class="drawer-label">
+                <span>生成模式 (mode)</span>
+                <span id="drawerVideoModeVal" class="drawer-val">文生视频 (text)</span>
+              </div>
+              <div id="videoModePills" class="pill-row" style="margin-bottom:8px;"></div>
+
+              <div class="drawer-label">
+                <span>视频时长 (seconds)</span>
+                <span id="drawerVideoSecVal" class="drawer-val">5 秒 · 720P</span>
+              </div>
+              <div id="videoSecPills" class="pill-row" style="margin-bottom:8px;"></div>
+
+              <div class="inline-fields" style="margin-bottom:8px;">
+                <div>
+                  <label class="field-label" for="videoSeedInput">随机种子 (seed，留空随机)</label>
+                  <input id="videoSeedInput" class="field-input" type="number" placeholder="可选整数，如 1101" />
+                </div>
+                <div>
+                  <label class="field-label">生成数量 (n)</label>
+                  <input class="field-input" type="text" value="1（官方固定）" readonly style="opacity:0.75;" />
+                </div>
+              </div>
+
+              <!-- Keyframe URLs (optional if uploading via bottom-left ref tray) -->
+              <div id="videoKeyframeWrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                <div style="font-size:11px;color:var(--text-muted);">首尾帧控制：可直接点左下角图片图标上传（图1=首帧，图2=尾帧），或粘贴公开图片 URL</div>
+                <input id="videoFirstFrameUrl" class="field-input" type="url" placeholder="首帧图片 URL (first_frame，可选)" />
+                <input id="videoLastFrameUrl" class="field-input" type="url" placeholder="尾帧图片 URL (last_frame，可选)" />
+              </div>
+
+              <!-- Reference Multimodal Media (images/audios/videos) -->
+              <div id="videoRefMediaWrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                <div id="videoRefMediaRule" style="font-size:11px;color:var(--text-muted);">多模态参考：左下角可传参考图，提示词中用 &lt;Picture 1&gt; / &lt;Audio 1&gt; / &lt;Video 1&gt; 指代</div>
+                <input id="videoRefAudiosInput" class="field-input" type="text" placeholder="参考音频 URL（audios，最多3段，英文逗号分隔）" />
+                <div id="videoRefVideoWrap" style="display:flex;flex-direction:column;gap:6px;">
+                  <input id="videoRefVideoUrl" class="field-input" type="url" placeholder="参考视频 URL（videos[0].url，最多1个，2-12秒）" />
+                  <div class="inline-fields">
+                    <div>
+                      <label class="field-label" for="videoRefStartSec">起始秒数 (start_seconds)</label>
+                      <input id="videoRefStartSec" class="field-input" type="number" min="0" step="0.5" value="0" />
+                    </div>
+                    <div>
+                      <label class="field-label">必须含音轨 (require_audio)</label>
+                      <button id="btnVideoRequireAudio" type="button" class="pill" style="width:100%;justify-content:center;padding:8px 10px;">require_audio: false</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="drawer-group" id="countWrap">
               <div class="drawer-label">
                 <span>生成数量 (n)</span>
@@ -3590,6 +3788,11 @@
           <button id="btnTogglePresets" class="preset-toggle-btn" type="button" title="内置提示词库">
             <span>✦ 提示词</span>
           </button>
+        </div>
+
+        <!-- Video-only hint (Agnes Video 3.0 Preview) -->
+        <div id="videoOnlyHint" class="video-only-hint hidden">
+          <span>🎬 Agnes Video 3.0 Preview 仅支持文生视频（1080P · 异步轮询）</span>
         </div>
 
         <!-- Pending Reference Images -->
@@ -3636,17 +3839,13 @@
           </div>
           <div class="modal-body">
             <div class="relay-tabs" id="settingsRelayTabs">
-              <button type="button" class="relay-tab-btn active" data-settings-tab="soonstudio" style="font-size:11.5px;padding:8px 4px;">
+              <button type="button" class="relay-tab-btn active" data-settings-tab="soonstudio" style="font-size:12px;padding:8px 6px;">
                 <span class="relay-dot" id="tabDotSoon"></span>
                 <span>SoonStudio</span>
               </button>
-              <button type="button" class="relay-tab-btn" data-settings-tab="s65536" style="font-size:11.5px;padding:8px 4px;">
-                <span class="relay-dot" id="tabDot65536"></span>
-                <span>65535 生图</span>
-              </button>
-              <button type="button" class="relay-tab-btn" data-settings-tab="s65536_chat" style="font-size:11.5px;padding:8px 4px;">
-                <span class="relay-dot" id="tabDot65536Chat"></span>
-                <span>65535 Grok</span>
+              <button type="button" class="relay-tab-btn" data-settings-tab="agnes" style="font-size:12px;padding:8px 6px;">
+                <span class="relay-dot" id="tabDotAgnes"></span>
+                <span>Agnes AI</span>
               </button>
             </div>
 
@@ -3672,39 +3871,21 @@
               </div>
             </div>
 
-            <!-- 65535 Task Panel -->
-            <div id="settingsPanel65536" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+            <!-- Agnes AI Unified Panel (Text + Image + Video) -->
+            <div id="settingsPanelAgnes" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
               <div class="field-group">
-                <label class="field-label" for="apiKey65536Input">65535 任务专用 API Key</label>
-                <input id="apiKey65536Input" class="field-input" type="password" placeholder="粘贴你在 my.65535.space 任务专用分组的 Key" />
-                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">控制台：https://my.65535.space/ · 请使用「任务专用分组」令牌</div>
+                <label class="field-label" for="apiKeyAgnesInput">Agnes AI API Key</label>
+                <input id="apiKeyAgnesInput" class="field-input" type="password" placeholder="粘贴你在 Agnes AI 控制台生成的 API Key" />
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">同一把 Key 驱动全部 7 个 Agnes 模型：文本 <b>3.0 Pro / 3.0 Flash</b>、图像 <b>2.1 Flash / 2.5 Flash</b>、视频 <b>2.5 / 2.5 Flash / 3.0 Preview</b></div>
               </div>
               <div class="field-group">
-                <label class="field-label" for="baseUrl65536Input">65535 任务站 Base URL</label>
-                <input id="baseUrl65536Input" class="field-input" type="url" value="https://task.65536.space" />
-                <div class="pill-row" id="linePills65536" style="margin-top:7px;">
-                  <button type="button" class="pill" data-line65536="https://task.65536.space">默认节点</button>
-                  <button type="button" class="pill" data-line65536="https://task-cn.65536.space">大陆优化</button>
-                  <button type="button" class="pill" data-line65536="https://task-intl.65536.space">国际节点</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 65535 Grok-Heavy Chat Panel -->
-            <div id="settingsPanel65536Chat" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-              <div class="field-group">
-                <label class="field-label" for="apiKey65536ChatInput">65535 Grok-Heavy 分组 API Key</label>
-                <input id="apiKey65536ChatInput" class="field-input" type="password" placeholder="粘贴 my.65535.space 中 Grok-Heavy 分组的令牌" />
-                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">控制台：https://my.65535.space/ · 模型广场 → Grok-Heavy 分组</div>
+                <label class="field-label" for="baseUrlAgnesInput">Agnes AI Base URL</label>
+                <input id="baseUrlAgnesInput" class="field-input" type="url" value="https://apihub.agnes-ai.com" />
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">默认 <code>https://apihub.agnes-ai.com</code>（自动适配 <code>/v1/chat/completions</code>、<code>/v1/images/generations</code>、<code>/v1/videos</code> 及 <code>/agnesapi</code> 视频轮询）</div>
               </div>
               <div class="field-group">
-                <label class="field-label" for="baseUrl65536ChatInput">65535 对话站 Base URL</label>
-                <input id="baseUrl65536ChatInput" class="field-input" type="url" value="https://api.65536.space" />
-                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">OpenAI 兼容协议：自动请求 <code>/v1/chat/completions</code>（支持流式与多图识图）</div>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="model65536ChatInput">默认对话模型 ID</label>
-                <input id="model65536ChatInput" class="field-input" type="text" value="grok-4.7" />
+                <label class="field-label" for="modelAgnesChatInput">Agnes 文本对话模型 ID</label>
+                <input id="modelAgnesChatInput" class="field-input" type="text" value="agnes-3.0-pro" />
               </div>
             </div>
 
@@ -3930,23 +4111,43 @@
         { id: '1:8', s: { '1K': '352x2816', '2K': '704x5632', '4K': '1408x11264', '8K': '2816x22528' } }
       ];
 
-      const makeSimpleRatios = (list) => list.map(id => ({ id, size: id === 'auto' ? '自适应' : id }));
+      const AGNES_IMG_RATIOS = [
+        { id: '1:1',  s: { '1K': '1024x1024', '2K': '2048x2048', '3K': '3072x3072', '4K': '4096x4096' } },
+        { id: '3:4',  s: { '1K': '864x1152',  '2K': '1728x2304', '3K': '2592x3456', '4K': '3456x4608' } },
+        { id: '4:3',  s: { '1K': '1152x864',  '2K': '2304x1728', '3K': '3456x2592', '4K': '4608x3456' } },
+        { id: '16:9', s: { '1K': '1312x736',  '2K': '2624x1472', '3K': '3936x2208', '4K': '5248x2944' } },
+        { id: '9:16', s: { '1K': '736x1312',  '2K': '1472x2624', '3K': '2208x3936', '4K': '2944x5248' } },
+        { id: '2:3',  s: { '1K': '832x1248',  '2K': '1664x2496', '3K': '2496x3744', '4K': '3328x4992' } },
+        { id: '3:2',  s: { '1K': '1248x832',  '2K': '2496x1664', '3K': '3744x2496', '4K': '4992x3328' } },
+        { id: '21:9', s: { '1K': '1568x672',  '2K': '3136x1344', '3K': '4704x2016', '4K': '6272x2688' } }
+      ];
 
-      const S65536_GEMINI_RATIOS = makeSimpleRatios([
-        '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', '1:4', '4:1', '1:8', '8:1'
-      ]);
-      const S65536_GPT26_RATIOS = makeSimpleRatios([
-        'auto', '1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '2:1', '1:2', '21:9', '9:21'
-      ]);
-      const S65536_GPT25_RATIOS = makeSimpleRatios([
-        'auto', '1:1', '3:2', '2:3', '4:3', '3:4', '5:4', '4:5', '16:9', '9:16', '2:1', '1:2', '21:9', '9:21'
-      ]);
-      const S65536_GROK1_RATIOS = makeSimpleRatios([
-        'auto', '1:1', '2:3', '3:2', '3:4', '4:3', '9:16', '16:9', '9:19.5', '19.5:9', '9:20', '20:9', '1:2', '2:1'
-      ]);
-      const S65536_GROK2_RATIOS = makeSimpleRatios([
-        'auto', '1:1', '2:3', '3:2', '3:4', '4:3', '9:16', '16:9', '9:19.5', '19.5:9', '9:20', '20:9', '1:2', '2:1', '21:9', '5:2'
-      ]);
+      const AGNES_VID25_RATIOS = [
+        { id: '16:9', s: { '720P': '1280x720', '1080P': '1920x1080', '1K': '1024x1024', '2K': '2560x1440' } },
+        { id: '9:16', s: { '720P': '720x1280', '1080P': '1080x1920', '1K': '1024x1024', '2K': '1440x2560' } },
+        { id: '1:1',  s: { '720P': '960x960',  '1080P': '1440x1440', '1K': '1024x1024', '2K': '1920x1920' } },
+        { id: '4:3',  s: { '720P': '1112x834', '1080P': '1664x1248', '1K': '1024x1024', '2K': '2224x1668' } },
+        { id: '3:4',  s: { '720P': '834x1112', '1080P': '1248x1664', '1K': '1024x1024', '2K': '1668x2224' } },
+        { id: '21:9', s: { '720P': '1470x630', '1080P': '2206x946',  '1K': '1024x1024', '2K': '2940x1260' } }
+      ];
+
+      const AGNES_VID25_FLASH_RATIOS = [
+        { id: '16:9', s: { '720P': '1280x704' } },
+        { id: '9:16', s: { '720P': '720x1280' } },
+        { id: '1:1',  s: { '720P': '720x720' } },
+        { id: '4:3',  s: { '720P': '960x720' } },
+        { id: '3:4',  s: { '720P': '720x960' } },
+        { id: '21:9', s: { '720P': '1680x720' } }
+      ];
+
+      const AGNES_VID30_RATIOS = [
+        { id: '16:9', size: '1080P 横屏' },
+        { id: '9:16', size: '1080P 竖屏' },
+        { id: '1:1',  size: '1080P 方画幅' },
+        { id: '4:3',  size: '1080P 经典' },
+        { id: '3:4',  size: '1080P 竖构图' },
+        { id: '21:9', size: '1080P 宽银幕' }
+      ];
 
       const RELAYS = {
         soonstudio: {
@@ -3957,13 +4158,13 @@
           defaultBaseUrl: 'https://api.soonstudio.ai',
           defaultModelId: 'gpt-image-2.6-flare'
         },
-        s65536: {
-          id: 's65536',
-          name: '65535 · 任务专用',
-          shortName: '65535任务',
-          protocol: '65536-task',
-          defaultBaseUrl: 'https://task.65536.space',
-          defaultModelId: 'gemini-nano-banana-3'
+        agnes: {
+          id: 'agnes',
+          name: 'Agnes AI',
+          shortName: 'Agnes AI',
+          protocol: 'agnes',
+          defaultBaseUrl: 'https://apihub.agnes-ai.com',
+          defaultModelId: 'agnes-image-2.5-flash'
         }
       };
 
@@ -4025,61 +4226,44 @@
             maxN: 1, maxRefs: 14, editAsMultipart: true, refField: 'image'
           }
         },
-        s65536: {
-          'gemini-nano-banana-2.1': {
-            id: 'gemini-nano-banana-2.1', name: 'Banana 2.1', kind: 's65536_gemini', protocol: '65536-task',
-            resTiers: ['1K', '2K', '4K'], defaultResTier: '1K', ratios: S65536_GEMINI_RATIOS,
+        agnes: {
+          'agnes-image-2.5-flash': {
+            id: 'agnes-image-2.5-flash', name: 'Agnes Image 2.5 Flash', kind: 'agnes_img', protocol: 'agnes-image',
+            resTiers: ['1K', '2K', '3K', '4K'], defaultResTier: '1K', ratios: AGNES_IMG_RATIOS,
             qualities: [], formats: [], defaultFormat: 'png', backgrounds: [],
-            thinkingLevels: ['minimal', 'medium', 'high'], defaultThinking: 'medium',
-            maxN: 4, countChoices: [1, 2, 4], maxRefs: 14
+            responseFormats: ['url', 'b64_json'], defaultResponseFormat: 'url',
+            maxN: 10, maxRefs: 14, editAsMultipart: false, refField: 'image'
           },
-          'gemini-nano-banana-3': {
-            id: 'gemini-nano-banana-3', name: 'Banana 3', kind: 's65536_gemini', protocol: '65536-task',
-            resTiers: ['1K', '2K', '4K'], defaultResTier: '2K', ratios: S65536_GEMINI_RATIOS,
-            qualities: [], formats: [], defaultFormat: 'png', backgrounds: ['auto', 'transparent'],
-            thinkingLevels: ['minimal', 'medium', 'high'], defaultThinking: 'medium',
-            maxN: 1, countChoices: [1], maxRefs: 14
-          },
-          'gpt-image-2.6-flare': {
-            id: 'gpt-image-2.6-flare', name: 'GPT-2.6 Flare', kind: 's65536_gpt', protocol: '65536-task',
-            resTiers: ['1K', '2K', '4K'], defaultResTier: '1K', ratios: S65536_GPT26_RATIOS,
-            qualities: ['auto', 'low', 'medium', 'high', 'xhigh', 'max'], defaultQuality: 'auto',
-            formats: [], defaultFormat: 'png', backgrounds: ['auto', 'transparent'],
-            maxN: 4, countChoices: [1, 2, 4], maxRefs: 16
-          },
-          'gpt-image-2.6-sunburst': {
-            id: 'gpt-image-2.6-sunburst', name: 'GPT-2.6 Sunburst', kind: 's65536_gpt', protocol: '65536-task',
-            resTiers: ['1K', '2K', '4K'], defaultResTier: '1K', ratios: S65536_GPT26_RATIOS,
-            qualities: ['auto', 'low', 'medium', 'high', 'xhigh', 'max'], defaultQuality: 'auto',
-            formats: [], defaultFormat: 'png', backgrounds: ['auto', 'transparent'],
-            maxN: 4, countChoices: [1, 2, 4], maxRefs: 16
-          },
-          'gpt-image-2.5-flare-auto': {
-            id: 'gpt-image-2.5-flare-auto', name: 'GPT-2.5 Flare Auto', kind: 's65536_gpt', protocol: '65536-task',
-            resTiers: ['1K', '2K', '4K'], defaultResTier: '1K', ratios: S65536_GPT25_RATIOS,
-            qualities: ['auto', 'low', 'medium', 'high', 'xhigh', 'max'], defaultQuality: 'auto',
-            formats: [], defaultFormat: 'png', backgrounds: ['auto', 'transparent'],
-            maxN: 4, countChoices: [1, 2, 4], maxRefs: 5
-          },
-          'gpt-image-2.5-sunburst-auto': {
-            id: 'gpt-image-2.5-sunburst-auto', name: 'GPT-2.5 Sunburst Auto', kind: 's65536_gpt', protocol: '65536-task',
-            resTiers: ['1K', '2K', '4K'], defaultResTier: '1K', ratios: S65536_GPT25_RATIOS,
-            qualities: ['auto', 'low', 'medium', 'high', 'xhigh', 'max'], defaultQuality: 'auto',
-            formats: [], defaultFormat: 'png', backgrounds: ['auto', 'transparent'],
-            maxN: 4, countChoices: [1, 2, 4], maxRefs: 5
-          },
-          'grok-imagine-image': {
-            id: 'grok-imagine-image', name: 'Grok Imagine', kind: 's65536_grok', protocol: '65536-task',
-            resTiers: ['1K', '2K'], defaultResTier: '1K', ratios: S65536_GROK1_RATIOS,
+          'agnes-image-2.1-flash': {
+            id: 'agnes-image-2.1-flash', name: 'Agnes Image 2.1 Flash', kind: 'agnes_img', protocol: 'agnes-image',
+            resTiers: ['1K', '2K', '3K', '4K'], defaultResTier: '1K', ratios: AGNES_IMG_RATIOS,
             qualities: [], formats: [], defaultFormat: 'png', backgrounds: [],
-            maxN: 4, countChoices: [1, 2, 4], maxRefs: 3
+            responseFormats: ['url', 'b64_json'], defaultResponseFormat: 'url',
+            maxN: 10, maxRefs: 14, editAsMultipart: false, refField: 'image'
           },
-          'grok-imagine-image-2.0': {
-            id: 'grok-imagine-image-2.0', name: 'Grok Imagine 2.0', kind: 's65536_grok', protocol: '65536-task',
-            resTiers: ['1K', '2K'], defaultResTier: '2K', ratios: S65536_GROK2_RATIOS,
-            qualities: ['auto', 'low', 'medium'], defaultQuality: 'auto',
-            formats: [], defaultFormat: 'png', backgrounds: [],
-            maxN: 4, countChoices: [1, 2, 4], maxRefs: 5
+          'agnes-video-2.5': {
+            id: 'agnes-video-2.5', name: 'Agnes Video 2.5', kind: 'agnes_vid', protocol: 'agnes-video',
+            resTiers: ['720P', '1080P', '1K', '2K'], defaultResTier: '720P', ratios: AGNES_VID25_RATIOS,
+            qualities: [], formats: [], defaultFormat: 'mp4', backgrounds: [],
+            videoModes: ['text', 'keyframe', 'reference'], defaultVideoMode: 'text',
+            videoSecondsOptions: ['4', '5', '6', '8', '10', '12'], defaultVideoSeconds: '5',
+            maxN: 1, maxRefs: 8, maxRefAudios: 3, supportsRefVideo: true, editAsMultipart: false, refField: '', isVideo: true
+          },
+          'agnes-video-2.5-flash': {
+            id: 'agnes-video-2.5-flash', name: 'Agnes Video 2.5 Flash', kind: 'agnes_vid', protocol: 'agnes-video',
+            resTiers: ['720P'], defaultResTier: '720P', ratios: AGNES_VID25_FLASH_RATIOS,
+            qualities: [], formats: [], defaultFormat: 'mp4', backgrounds: [],
+            videoModes: ['text', 'keyframe', 'reference'], defaultVideoMode: 'text',
+            videoSecondsOptions: ['4', '5', '6', '8', '10', '12'], defaultVideoSeconds: '5',
+            maxN: 1, maxRefs: 5, maxRefAudios: 3, supportsRefVideo: false, editAsMultipart: false, refField: '', isVideo: true
+          },
+          'agnes-video-3.0-preview': {
+            id: 'agnes-video-3.0-preview', name: 'Agnes Video 3.0 Preview', kind: 'agnes_vid', protocol: 'agnes-video',
+            resTiers: ['1080P'], defaultResTier: '1080P', ratios: AGNES_VID30_RATIOS,
+            qualities: [], formats: [], defaultFormat: 'mp4', backgrounds: [],
+            videoModes: ['text'], defaultVideoMode: 'text',
+            videoSecondsOptions: ['5', '8', '10'], defaultVideoSeconds: '5',
+            maxN: 1, maxRefs: 0, maxRefAudios: 0, supportsRefVideo: false, editAsMultipart: false, refField: '', isVideo: true
           }
         }
       };
@@ -4109,7 +4293,18 @@
         gifDelay: 200,
         count: 1,
         thinkingLevel: 'medium',
+        agnesResponseFormat: 'url',
+        videoMode: 'text',
+        videoSeconds: '5',
+        videoSeed: '',
+        videoFirstFrameUrl: '',
+        videoLastFrameUrl: '',
+        videoRefAudios: '',
+        videoRefVideoUrl: '',
+        videoRefStartSec: 0,
+        videoRefRequireAudio: false,
         refs: [],
+        followRefIndex: -1,
         expandedPrompts: {},
         sessions: [],
         activeSessionId: null,
@@ -4124,8 +4319,7 @@
           activeRelayId: 'soonstudio',
           relays: {
             soonstudio: { baseUrl: 'https://api.soonstudio.ai', apiKey: '', channelGroup: 'default' },
-            s65536: { baseUrl: 'https://task.65536.space', apiKey: '' },
-            s65536_chat: { baseUrl: 'https://api.65536.space', apiKey: '', modelId: 'grok-4.7' }
+            agnes: { baseUrl: 'https://apihub.agnes-ai.com', apiKey: '', chatModelId: 'agnes-3.0-pro' }
           }
         }
       };
@@ -4186,19 +4380,18 @@
                 apiKey: (savedRelays.soonstudio && savedRelays.soonstudio.apiKey) || parsed.apiKey || '',
                 channelGroup: (savedRelays.soonstudio && savedRelays.soonstudio.channelGroup) || parsed.channelGroup || 'default'
               },
-              s65536: {
-                baseUrl: (savedRelays.s65536 && savedRelays.s65536.baseUrl) || 'https://task.65536.space',
-                apiKey: (savedRelays.s65536 && savedRelays.s65536.apiKey) || ''
-              },
-              s65536_chat: {
-                baseUrl: (savedRelays.s65536_chat && savedRelays.s65536_chat.baseUrl) || 'https://api.65536.space',
-                apiKey: (savedRelays.s65536_chat && savedRelays.s65536_chat.apiKey) || '',
-                modelId: (savedRelays.s65536_chat && savedRelays.s65536_chat.modelId) || 'grok-4.7'
+              agnes: {
+                baseUrl: (savedRelays.agnes && savedRelays.agnes.baseUrl) || 'https://apihub.agnes-ai.com',
+                apiKey: (savedRelays.agnes && savedRelays.agnes.apiKey) || '',
+                chatModelId: (savedRelays.agnes && savedRelays.agnes.chatModelId) || 'agnes-3.0-pro'
               }
             };
             if (parsed.activeRelayId && RELAYS[parsed.activeRelayId]) {
               state.relayId = parsed.activeRelayId;
               state.modelId = RELAYS[state.relayId].defaultModelId;
+            } else {
+              state.relayId = 'soonstudio';
+              state.modelId = RELAYS.soonstudio.defaultModelId;
             }
           }
         } catch (e) {}
@@ -4342,6 +4535,8 @@
               dataUrl: offloaded ? thumbUrl : rawDataUrl,
               base64: offloaded ? '' : base64,
               localPath: offloaded ? offloaded.localPath : '',
+              width: nw,
+              height: nh,
               origSize,
               finalSize: offloaded ? (offloaded.sizeBytes || finalBytes) : finalBytes,
               compressed: false,
@@ -4382,6 +4577,8 @@
             dataUrl: offloaded ? thumbUrl : dataUrl,
             base64: offloaded ? '' : base64,
             localPath: offloaded ? offloaded.localPath : '',
+            width: dw,
+            height: dh,
             origSize,
             finalSize: offloaded ? (offloaded.sizeBytes || finalBytes) : finalBytes,
             compressed: origSize > finalBytes * 1.15 || scale < 1,
@@ -4402,18 +4599,164 @@
         return s;
       }
 
+      function parseCnOrArabicIndex(tok) {
+        if (!tok) return -1;
+        if (/^\d+$/.test(tok)) return parseInt(tok, 10);
+        const map = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
+        return map[tok] || -1;
+      }
+
+      function detectFollowRefTarget(promptText, refs, manualIdx) {
+        const list = Array.isArray(refs) ? refs : [];
+        const n = list.length;
+        if (n === 0) return { index: -1, reason: 'no_ref' };
+        if (n === 1) return { index: 0, reason: 'single' };
+        if (typeof manualIdx === 'number' && manualIdx >= 0 && manualIdx < n) {
+          return { index: manualIdx, reason: 'manual' };
+        }
+        const text = String(promptText || '').trim();
+        if (text) {
+          const numPat = '([0-9]+|[一二两三四五六七八九十])';
+          const refPat = `(?:参考图|图片|图|第|image\s*)\s*${numPat}(?:张)?`;
+          const rules = [
+            new RegExp(`(?:以|按|按照|遵循|跟随|保持|保留|基于|根据)[^，。；,\n]{0,12}?${refPat}`, 'i'),
+            new RegExp(`(?:穿到|套到|放到|放进|贴到|移到|融合到|合成到|加到|换到|应用到|移植到|画到)[^，。；,\n]{0,8}?${refPat}`, 'i'),
+            new RegExp(`(?:把|将|给|让|使)[^，。；,\n]{0,4}?${refPat}[^，。；,\n]{0,18}?(?:改为|改成|换成|换上|替换成|替换为|穿上|穿成|戴上|加上|修改为|修改成|重绘|编辑|调整|变成)`, 'i'),
+            new RegExp(`${refPat}(?:的|里|中)?(?:人物|人像|女孩|男孩|女生|男生|模特|主体|底图|原图|背景|场景|构图|画面|姿势|动作)[^，。；,\n]{0,12}?(?:穿|换|改|配|用|戴)`, 'i')
+          ];
+          for (const re of rules) {
+            const match = re.exec(text);
+            if (match) {
+              const idx = parseCnOrArabicIndex(match[1]) - 1;
+              if (idx >= 0 && idx < n) return { index: idx, reason: 'prompt' };
+            }
+          }
+        }
+        return { index: 0, reason: 'default' };
+      }
+
+      function syncRefDimFromDom(refItem) {
+        if (!refItem || (refItem.width > 0 && refItem.height > 0)) return;
+        const domImg = document.querySelector(`#pendingRefs img[data-ref-img="${refItem.id}"]`);
+        if (domImg && domImg.complete && domImg.naturalWidth > 0 && domImg.naturalHeight > 0) {
+          refItem.width = domImg.naturalWidth;
+          refItem.height = domImg.naturalHeight;
+        }
+      }
+
+      function probeRefDimensionsAsync(refItem) {
+        return new Promise(resolve => {
+          syncRefDimFromDom(refItem);
+          if (!refItem || (refItem.width > 0 && refItem.height > 0)) {
+            resolve(refItem);
+            return;
+          }
+          const srcUrl = refItem.thumbUrl || refItem.dataUrl;
+          if (!srcUrl) { resolve(refItem); return; }
+          let settled = false;
+          const done = () => { if (!settled) { settled = true; resolve(refItem); } };
+          const timer = setTimeout(done, 5000);
+          const im = new Image();
+          im.onload = () => {
+            clearTimeout(timer);
+            if (im.naturalWidth > 0 && im.naturalHeight > 0) {
+              refItem.width = im.naturalWidth;
+              refItem.height = im.naturalHeight;
+            }
+            done();
+          };
+          im.onerror = () => { clearTimeout(timer); done(); };
+          im.src = srcUrl;
+        });
+      }
+
+      function ensureRefDimensions(refItem) {
+        if (!refItem || (refItem.width > 0 && refItem.height > 0)) return;
+        probeRefDimensionsAsync(refItem).then(() => {
+          if (state.ratio === 'follow_ref') {
+            renderParams();
+            renderPendingRefs();
+          }
+        });
+      }
+
+      function getResolvedSizeFor(m, tier, ratioId) {
+        const resTier = tier || state.resTier;
+        if (m.kind === 'agnes_vid') {
+          const r = m.ratios && (m.ratios.find(x => x.id === ratioId) || m.ratios[0]);
+          if (r && r.s && r.s[resTier]) return r.s[resTier];
+          return `${resTier || '1080P'} · ${ratioId}`;
+        }
+        if (m.kind === 'nano3' || m.kind === 'agnes_img') {
+          const r = m.ratios.find(x => x.id === ratioId) || m.ratios[0];
+          return (r && r.s && r.s[resTier]) || '1024x1024';
+        }
+        const list = m.ratiosByTier[resTier] || m.ratiosByTier['1K'];
+        const r = list.find(x => x.id === ratioId) || list[0];
+        return r ? r.size : '1024x1024';
+      }
+
+      function parseSizeAspect(sizeStr) {
+        if (!sizeStr || typeof sizeStr !== 'string') return null;
+        const m = sizeStr.match(/^(\d+)\s*[xX×]\s*(\d+)$/);
+        if (!m) return null;
+        const w = Number(m[1]), h = Number(m[2]);
+        return (w > 0 && h > 0) ? (w / h) : null;
+      }
+
+      function getModelRatioOptionAspect(item, tier) {
+        if (!item) return null;
+        if (item.s && typeof item.s === 'object') {
+          const sz = item.s[tier || state.resTier] || Object.values(item.s)[0];
+          const pxAspect = parseSizeAspect(sz);
+          if (pxAspect) return pxAspect;
+        }
+        if (item.size) {
+          const pxAspect = parseSizeAspect(item.size);
+          if (pxAspect) return pxAspect;
+        }
+        return parseRatioLabel(item.id);
+      }
+
+      function resolveEffectiveRatio(m, tier, ratioPref, promptText, refs, manualIdx) {
+        const allRatios = getModelRatios(m, tier);
+        const concreteRatios = allRatios.filter(r => r.id !== 'auto');
+        const fallbackRatio = (concreteRatios[0] && concreteRatios[0].id) || (allRatios[0] && allRatios[0].id) || '1:1';
+        if (ratioPref !== 'follow_ref' || (m && m.isVideo)) {
+          const safeRatio = allRatios.some(r => r.id === ratioPref) ? ratioPref : fallbackRatio;
+          return { ratio: safeRatio, sizeStr: getResolvedSizeFor(m, tier, safeRatio), isFollowRef: false, targetIdx: -1, reason: '' };
+        }
+        const det = detectFollowRefTarget(promptText, refs, manualIdx);
+        if (det.index < 0 || !refs || !refs[det.index]) {
+          return { ratio: fallbackRatio, sizeStr: getResolvedSizeFor(m, tier, fallbackRatio), isFollowRef: true, targetIdx: -1, reason: det.reason };
+        }
+        const ref = refs[det.index];
+        syncRefDimFromDom(ref);
+        let matched = fallbackRatio;
+        const srcOpt = ref.sourceRatio ? concreteRatios.find(r => r.id === ref.sourceRatio) : null;
+        if (srcOpt) {
+          if (ref.width > 0 && ref.height > 0) {
+            const optAspect = getModelRatioOptionAspect(srcOpt, tier) || parseRatioLabel(srcOpt.id);
+            const refAspect = ref.width / ref.height;
+            if (optAspect && Math.abs(Math.log(refAspect / optAspect)) <= 0.05) {
+              matched = srcOpt.id;
+            } else {
+              matched = findClosestModelRatio(refAspect, concreteRatios, tier);
+            }
+          } else {
+            matched = srcOpt.id;
+          }
+        } else if (ref.width > 0 && ref.height > 0 && concreteRatios.length) {
+          matched = findClosestModelRatio(ref.width / ref.height, concreteRatios, tier);
+        }
+        return { ratio: matched, sizeStr: getResolvedSizeFor(m, tier, matched), isFollowRef: true, targetIdx: det.index, reason: det.reason };
+      }
+
       function getResolvedSize() {
         const m = getCurrentModel();
-        if (m.protocol === '65536-task') {
-          return state.ratio === 'auto' ? `自适应 · ${state.resTier}` : `${state.ratio} · ${state.resTier}`;
-        }
-        if (m.kind === 'nano3') {
-          const r = m.ratios.find(x => x.id === state.ratio) || m.ratios[0];
-          return (r && r.s && r.s[state.resTier]) || '1024x1024';
-        }
-        const list = m.ratiosByTier[state.resTier] || m.ratiosByTier['1K'];
-        const r = list.find(x => x.id === state.ratio) || list[0];
-        return r ? r.size : '1024x1024';
+        const promptEl = document.getElementById('promptInput');
+        const res = resolveEffectiveRatio(m, state.resTier, state.ratio, promptEl ? promptEl.value : '', state.refs, state.followRefIndex);
+        return res.sizeStr;
       }
 
       function escapeHtml(str) {
@@ -4477,18 +4820,26 @@
         const m = getCurrentModel();
         if (!m.resTiers.includes(state.resTier)) state.resTier = m.defaultResTier || m.resTiers[0];
         const ratios = getModelRatios(m, state.resTier);
-        if (!ratios.some(r => r.id === state.ratio)) state.ratio = ratios[0] ? ratios[0].id : '1:1';
+        if (state.ratio !== 'follow_ref' && !ratios.some(r => r.id === state.ratio)) state.ratio = ratios[0] ? ratios[0].id : '1:1';
         if (m.formats && m.formats.length && !m.formats.includes(state.outputFormat)) state.outputFormat = m.defaultFormat || m.formats[0];
         if (!m.formats || !m.formats.length) state.outputFormat = 'png';
         if (m.qualities && m.qualities.length && !m.qualities.includes(state.quality)) state.quality = m.defaultQuality || m.qualities[0];
         if (m.backgrounds && m.backgrounds.length && !m.backgrounds.includes(state.background)) state.background = m.backgrounds[0];
         if (m.thinkingLevels && m.thinkingLevels.length && !m.thinkingLevels.includes(state.thinkingLevel)) state.thinkingLevel = m.defaultThinking || m.thinkingLevels[0];
 
-        const sizeStr = getResolvedSize();
-        const extraTag = (m.thinkingLevels && m.thinkingLevels.length)
-          ? state.thinkingLevel
-          : (state.count > 1 ? `${state.count}张` : (m.formats && m.formats.length ? state.outputFormat.toUpperCase() : (m.qualities && m.qualities.length && state.quality !== 'auto' ? state.quality : '标准')));
-        const sumTxt = `${relay.shortName} · ${m.name} · ${state.ratio} · ${state.resTier} · ${extraTag}`;
+        const promptElForRatio = document.getElementById('promptInput');
+        const effRatioInfo = resolveEffectiveRatio(m, state.resTier, state.ratio, promptElForRatio ? promptElForRatio.value : '', state.refs, state.followRefIndex);
+        const sizeStr = effRatioInfo.sizeStr;
+        const ratioDisplayTag = state.ratio === 'follow_ref'
+          ? (effRatioInfo.targetIdx >= 0 ? `跟图${effRatioInfo.targetIdx + 1}→${effRatioInfo.ratio}` : `跟随参考(${effRatioInfo.ratio})`)
+          : state.ratio;
+        const videoModeLabelMap = { text: '文生', keyframe: '首尾帧', reference: '参考' };
+        const extraTag = m.isVideo
+          ? `${videoModeLabelMap[state.videoMode] || '文生'} · ${state.videoSeconds || '5'}s`
+          : ((m.thinkingLevels && m.thinkingLevels.length)
+            ? state.thinkingLevel
+            : (state.count > 1 ? `${state.count}张` : (m.formats && m.formats.length ? state.outputFormat.toUpperCase() : (m.qualities && m.qualities.length && state.quality !== 'auto' ? state.quality : (m.kind === 'agnes_img' ? state.agnesResponseFormat : '标准')))));
+        const sumTxt = `${relay.shortName} · ${m.name} · ${m.isVideo ? effRatioInfo.ratio : ratioDisplayTag} · ${state.resTier} · ${extraTag}`;
         document.getElementById('paramSummaryText').textContent = sumTxt;
         const wbTag = document.getElementById('wbModelTag'); if (wbTag) wbTag.textContent = `${relay.shortName} · ${m.name} · ${state.ratio} · ${state.resTier}`;
         const fullTag = document.getElementById('fullParamTag');
@@ -4519,12 +4870,22 @@
           <button type="button" class="pill ${t === state.resTier ? 'active' : ''}" data-tier="${t}">${t}</button>
         `).join('');
 
-        // 4. Ratio grid
-        document.getElementById('drawerRatioVal').textContent = m.protocol === '65536-task' ? `${state.ratio} (${state.resTier})` : `${state.ratio} · ${sizeStr}`;
-        document.getElementById('ratioGrid').innerHTML = ratios.map(r => {
-          const subLabel = m.kind === 'nano3' ? (r.s && r.s[state.resTier] || '') : (m.protocol === '65536-task' ? (r.id === 'auto' ? '自适应' : state.resTier) : r.size);
+        // 4. Ratio grid (prepend global Follow-Reference option for image models)
+        const followSubLabel = effRatioInfo.targetIdx >= 0 ? `图${effRatioInfo.targetIdx + 1}→${effRatioInfo.ratio}` : '智能匹配';
+        document.getElementById('drawerRatioVal').textContent = (!m.isVideo && state.ratio === 'follow_ref')
+          ? (effRatioInfo.targetIdx >= 0 ? `跟随图${effRatioInfo.targetIdx + 1} · ${effRatioInfo.ratio} (${sizeStr})` : `跟随参考 · 默认 ${effRatioInfo.ratio}`)
+          : `${effRatioInfo.ratio} · ${sizeStr}`;
+        const followPillHtml = m.isVideo ? '' : `
+          <button type="button" class="ratio-pill follow-pill ${state.ratio === 'follow_ref' ? 'active' : ''}" data-ratio="follow_ref">
+            <span>✦ 跟随参考</span>
+            <span class="ratio-px">${followSubLabel}</span>
+          </button>
+        `;
+        document.getElementById('ratioGrid').innerHTML = followPillHtml + ratios.map(r => {
+          const subLabel = (r.s && r.s[state.resTier]) ? r.s[state.resTier] : (r.size || '');
+          const isActiveRatio = m.isVideo ? (r.id === effRatioInfo.ratio) : (r.id === state.ratio);
           return `
-            <button type="button" class="ratio-pill ${r.id === state.ratio ? 'active' : ''}" data-ratio="${r.id}">
+            <button type="button" class="ratio-pill ${isActiveRatio ? 'active' : ''}" data-ratio="${r.id}">
               <span>${r.id === 'auto' ? '自动' : r.id}</span>
               <span class="ratio-px">${subLabel}</span>
             </button>
@@ -4591,12 +4952,95 @@
           `).join('');
         }
 
-        const nChoices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-        const forceOne = state.outputFormat === 'svg';
+        const hasAgnesResp = !!(m.responseFormats && m.responseFormats.length);
+        const agnesRespWrap = document.getElementById('agnesResponseWrap');
+        if (agnesRespWrap) {
+          agnesRespWrap.classList.toggle('hidden', !hasAgnesResp);
+          if (hasAgnesResp) {
+            if (!m.responseFormats.includes(state.agnesResponseFormat)) state.agnesResponseFormat = m.defaultResponseFormat || 'url';
+            document.getElementById('drawerAgnesRespVal').textContent = state.agnesResponseFormat;
+            document.getElementById('agnesRespPills').innerHTML = m.responseFormats.map(rf => `
+              <button type="button" class="pill ${rf === state.agnesResponseFormat ? 'active' : ''}" data-agnes-resp="${rf}">${rf === 'url' ? 'URL 链接（推荐）' : 'Base64 (b64_json)'}</button>
+            `).join('');
+          }
+        }
+
+        const isVideoModel = !!m.isVideo;
+        const videoWrap = document.getElementById('videoExtraWrap');
+        let activeVideoMode = 'text';
+        if (videoWrap) {
+          videoWrap.classList.toggle('hidden', !isVideoModel);
+          if (isVideoModel) {
+            const modeOpts = m.videoModes || ['text'];
+            if (!modeOpts.includes(state.videoMode)) state.videoMode = m.defaultVideoMode || modeOpts[0];
+            activeVideoMode = state.videoMode;
+            const modeNames = { text: '文生视频 (text)', keyframe: '首尾帧控制 (keyframe)', reference: '多模态参考 (reference)' };
+            document.getElementById('drawerVideoModeVal').textContent = modeNames[activeVideoMode] || activeVideoMode;
+            document.getElementById('videoModePills').innerHTML = modeOpts.map(md => `
+              <button type="button" class="pill ${md === activeVideoMode ? 'active' : ''}" data-video-mode="${md}">${md === 'text' ? '文生视频' : md === 'keyframe' ? '首尾帧控制' : '多模态参考'}</button>
+            `).join('');
+
+            const secOpts = m.videoSecondsOptions || ['5', '8', '10'];
+            if (!secOpts.includes(String(state.videoSeconds))) state.videoSeconds = m.defaultVideoSeconds || '5';
+            document.getElementById('drawerVideoSecVal').textContent = `${state.videoSeconds} 秒 · ${state.resTier}`;
+            document.getElementById('videoSecPills').innerHTML = secOpts.map(sec => `
+              <button type="button" class="pill ${String(sec) === String(state.videoSeconds) ? 'active' : ''}" data-video-sec="${sec}">${sec} 秒</button>
+            `).join('');
+            const seedEl = document.getElementById('videoSeedInput');
+            if (seedEl && document.activeElement !== seedEl) seedEl.value = state.videoSeed || '';
+
+            const kfWrap = document.getElementById('videoKeyframeWrap');
+            if (kfWrap) kfWrap.classList.toggle('hidden', activeVideoMode !== 'keyframe');
+            const refWrap = document.getElementById('videoRefMediaWrap');
+            if (refWrap) refWrap.classList.toggle('hidden', activeVideoMode !== 'reference');
+            const refVidWrap = document.getElementById('videoRefVideoWrap');
+            if (refVidWrap) refVidWrap.classList.toggle('hidden', !m.supportsRefVideo);
+            const refRuleEl = document.getElementById('videoRefMediaRule');
+            if (refRuleEl) {
+              refRuleEl.textContent = m.supportsRefVideo
+                ? `多模态参考：图片最多 ${m.maxRefs} 张、音频最多 ${m.maxRefAudios} 段、视频最多 1 个；提示词可用 <Picture 1> / <Audio 1> / <Video 1>`
+                : `图片/音频参考：图片最多 ${m.maxRefs} 张、音频最多 ${m.maxRefAudios} 段（Flash 不支持参考视频）；提示词可用 <Picture 1> / <Audio 1>`;
+            }
+            const reqAudBtn = document.getElementById('btnVideoRequireAudio');
+            if (reqAudBtn) {
+              reqAudBtn.classList.toggle('active', !!state.videoRefRequireAudio);
+              reqAudBtn.textContent = `require_audio: ${state.videoRefRequireAudio ? 'true' : 'false'}`;
+            }
+          }
+        }
+
+        const videoDisallowsRefs = isVideoModel && activeVideoMode === 'text';
+        const videoHintEl = document.getElementById('videoOnlyHint');
+        if (videoHintEl) {
+          videoHintEl.classList.toggle('hidden', !isVideoModel);
+          if (isVideoModel) {
+            const hintSpan = videoHintEl.querySelector('span');
+            if (hintSpan) {
+              if (activeVideoMode === 'text') hintSpan.textContent = `🎬 ${m.name} · 文生视频模式（${state.resTier} · ${state.videoSeconds}s）`;
+              else if (activeVideoMode === 'keyframe') hintSpan.textContent = `🎬 ${m.name} · 首尾帧控制（左下角图1=首帧，图2=尾帧，或在参数抽屉填 URL）`;
+              else hintSpan.textContent = `🎬 ${m.name} · 参考模式（最多 ${m.maxRefs} 张图${m.supportsRefVideo ? ' + 音频 + 视频' : ' + 音频'}，提示词用 <Picture 1>）`;
+            }
+          }
+        }
+        const addRefBtn = document.getElementById('btnAddRef');
+        if (addRefBtn) {
+          addRefBtn.disabled = videoDisallowsRefs;
+          addRefBtn.style.opacity = videoDisallowsRefs ? '0.35' : '';
+          addRefBtn.title = videoDisallowsRefs ? '当前为文生视频模式，切到首尾帧或参考模式后可添加图片' : '添加参考图';
+        }
+        const promptInputEl = document.getElementById('promptInput');
+        if (promptInputEl) {
+          promptInputEl.placeholder = isVideoModel
+            ? (activeVideoMode === 'reference' ? '输入视频描述，可用 <Picture 1> / <Audio 1> 指代参考素材...' : (activeVideoMode === 'keyframe' ? '描述从首帧到尾帧的动作与镜头过渡...' : `输入视频画面与运镜描述，生成 ${state.resTier} 视频...`))
+            : '输入画面描述，开始生图...';
+        }
+
+        const nChoices = isVideoModel ? [1] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const forceOne = state.outputFormat === 'svg' || isVideoModel;
         if (forceOne) state.count = 1;
         else if (!nChoices.includes(state.count)) state.count = 1;
-        document.getElementById('countWrap').classList.toggle('hidden', !hasCount);
-        if (hasCount) {
+        document.getElementById('countWrap').classList.toggle('hidden', !hasCount || isVideoModel);
+        if (hasCount && !isVideoModel) {
           const isConcurrentMulti = !forceOne && state.count > 1;
           document.getElementById('drawerCountVal').textContent = isConcurrentMulti ? `${state.count} 张 · 独立并发 ${state.count} 任务` : `${state.count} 张`;
           document.getElementById('countPills').innerHTML = nChoices.map(n => `
@@ -4610,13 +5054,23 @@
         const loadingHtml = loadingRefCount > 0
           ? `<div class="ref-chip" style="display:flex;align-items:center;justify-content:center;padding:0 10px;width:auto;font-size:11px;color:#555;gap:5px;"><span class="spinner"></span><span>压缩中(${loadingRefCount})</span></div>`
           : '';
-        el.innerHTML = state.refs.map(r => `
-          <div class="ref-chip ${r.selectionContext ? 'selection-ref' : ''}">
-            <img src="${r.thumbUrl || r.dataUrl}" alt="参考图" />
-            ${r.selectionContext ? '<span class="ref-sel-badge">局部重绘</span>' : ''}
-            <button type="button" data-rm-ref="${r.id}">×</button>
-          </div>
-        `).join('') + loadingHtml;
+        const promptElPending = document.getElementById('promptInput');
+        const followDet = (state.ratio === 'follow_ref' && state.refs.length > 0)
+          ? detectFollowRefTarget(promptElPending ? promptElPending.value : '', state.refs, state.followRefIndex)
+          : { index: -1, reason: '' };
+        el.innerHTML = state.refs.map((r, idx) => {
+          const isFollowTarget = (state.ratio === 'follow_ref' && followDet.index === idx);
+          const isManualLock = isFollowTarget && state.followRefIndex === idx;
+          const showIdxTag = state.refs.length >= 2;
+          return `
+            <div class="ref-chip ${r.selectionContext ? 'selection-ref' : ''} ${isFollowTarget ? 'follow-target' : ''}" data-ref-idx="${idx}">
+              <img data-ref-img="${r.id}" src="${r.thumbUrl || r.dataUrl}" alt="参考图 ${idx + 1}" />
+              ${showIdxTag ? `<span class="ref-idx-pill">图${idx + 1}</span>` : ''}
+              ${r.selectionContext ? '<span class="ref-sel-badge">局部重绘</span>' : (isFollowTarget ? `<span class="ref-follow-tag">${isManualLock ? '已锁比例' : '比例基准'}</span>` : '')}
+              <button type="button" data-rm-ref="${r.id}">×</button>
+            </div>
+          `;
+        }).join('') + loadingHtml;
 
         const fullRefs = document.getElementById('fullEditorRefs');
         if (fullRefs) {
@@ -4645,7 +5099,7 @@
           el.innerHTML = talkState.sessions.map(s => {
             const active = s.id === talkState.activeId ? 'active' : '';
             const turns = Math.floor(s.messages.length / 2);
-            const relayTag = s.relayId === 's65536_chat' ? '65535 Grok-Heavy' : 'SoonStudio';
+            const relayTag = s.relayId === 'agnes_chat' ? 'Agnes 3.0 Pro' : (s.relayId === 'agnes_flash' ? 'Agnes 3.0 Flash' : 'SoonStudio');
             return `
               <div class="session-item ${active}" data-switch-talk="${s.id}">
                 <div class="session-info">
@@ -4801,6 +5255,21 @@
             statusBadge = `<span class="task-status-pill error">生成失败</span>`;
             bodyHtml = `<div class="task-error">${escapeHtml(msg.error || '请求失败')}</div>`;
             actionsHtml = `<div class="task-actions"><button type="button" class="mini-btn" data-retry-msg="${msg.id}">重试</button></div>`;
+          } else if (msg.mediaType === 'video' && msg.videoUrl) {
+            statusBadge = `<span class="task-status-pill done">视频已完成 · ${escapeHtml(msg.elapsed || '')}</span>`;
+            bodyHtml = `
+              <div class="task-video-wrap">
+                <video class="task-video" src="${escapeHtml(msg.videoUrl)}" controls playsinline preload="metadata"></video>
+              </div>
+              ${msg.videoId ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Video ID: ${escapeHtml(msg.videoId)}${msg.videoSeconds ? ` · ${escapeHtml(msg.videoSeconds)}s` : ''}</div>` : ''}
+            `;
+            actionsHtml = `
+              <div class="task-actions">
+                <button type="button" class="mini-btn" data-save-video-msg="${msg.id}">保存视频</button>
+                <button type="button" class="mini-btn" data-copy-video-msg="${msg.id}">复制视频链接</button>
+                <button type="button" class="mini-btn" data-retry-msg="${msg.id}">再生成一次</button>
+              </div>
+            `;
           } else {
             const fusedLabel = msg.isFused ? '局部融合 · ' : '';
             statusBadge = `<span class="task-status-pill done">${fusedLabel}已完成 · ${escapeHtml(msg.elapsed || '')}</span>`;
@@ -4810,7 +5279,7 @@
             bodyHtml = `
               <div class="task-img-grid ${isMulti ? 'multi-grid' : ''}">
                 ${fullImgs.map((url, imgIdx) => `
-                  <div class="task-img-wrap" data-zoom-img="${escapeHtml(url)}" data-zoom-title="${escapeHtml(msg.modelName || msg.modelId)}${isMulti ? ` (${imgIdx + 1}/${fullImgs.length})` : ''}" data-zoom-prefix="${escapeHtml(msg.modelId || 'image')}_${imgIdx + 1}">
+                  <div class="task-img-wrap" data-zoom-img="${escapeHtml(url)}" data-zoom-title="${escapeHtml(msg.modelName || msg.modelId)}${isMulti ? ` (${imgIdx + 1}/${fullImgs.length})` : ''}" data-zoom-prefix="${escapeHtml(msg.modelId || 'image')}_${imgIdx + 1}" data-zoom-ratio="${escapeHtml(msg.ratio || '')}">
                     <img id="${imgIdx === 0 ? 'img_' + msg.id : ''}" src="${thumbImgs[imgIdx]}" alt="生成图片 ${imgIdx + 1}" />
                     ${msg.isFused && imgIdx === 0 ? `<span class="compare-badge" id="badge_${msg.id}">局部融合</span>` : ''}
                     ${isMulti ? `<span class="img-index-badge">${imgIdx + 1}/${fullImgs.length}</span>` : ''}
@@ -4871,8 +5340,12 @@
         const modelsMap = getRelayModels(relay.id);
         const m = (p.modelId && modelsMap[p.modelId]) ? modelsMap[p.modelId] : getCurrentModel();
         const key = (rcfg.apiKey || '').trim();
-        const ratio = p.ratio !== undefined ? p.ratio : state.ratio;
+        const rawRatio = p.ratio !== undefined ? p.ratio : state.ratio;
         const resTier = p.resTier !== undefined ? p.resTier : state.resTier;
+        const resolvedSpecRatio = rawRatio === 'follow_ref'
+          ? resolveEffectiveRatio(m, resTier, 'follow_ref', prompt, refs, p.followRefIndex !== undefined ? p.followRefIndex : state.followRefIndex)
+          : null;
+        const ratio = resolvedSpecRatio ? resolvedSpecRatio.ratio : rawRatio;
         const quality = p.quality !== undefined ? p.quality : state.quality;
         const complexity = p.complexity !== undefined ? p.complexity : state.complexity;
         const moderation = p.moderation !== undefined ? p.moderation : state.moderation;
@@ -4884,41 +5357,76 @@
         const forceSingleN = !!p.forceSingleN;
         const countVal = forceSingleN ? 1 : (outputFormat === 'svg' ? 1 : Math.max(1, Math.min(10, p.count || state.count || 1)));
 
-        if (m.protocol === '65536-task') {
-          const base = (rcfg.baseUrl || 'https://task.65536.space').replace(/\/+$/, '').replace(/\/v1$/i, '');
-          const url = `${base}/v1/tasks`;
+        if (m.protocol === 'agnes-image') {
+          const base = (rcfg.baseUrl || 'https://apihub.agnes-ai.com').replace(/\/+$/, '').replace(/\/v1$/i, '');
+          const url = `${base}/v1/images/generations`;
           const headers = {
             'Authorization': `Bearer ${key}`,
-            'Content-Type': 'application/json',
-            'Idempotency-Key': makeUuid()
+            'Content-Type': 'application/json'
           };
-          const input = {
-            prompt,
-            response_format: 'url'
-          };
-          if (ratio && ratio !== 'auto') input.size = ratio;
-          if (resTier) input.resolution = resTier.toLowerCase();
-          if (m.qualities && m.qualities.length && quality && quality !== 'auto') {
-            input.quality = quality;
-          }
-          if (m.backgrounds && m.backgrounds.includes('transparent') && background === 'transparent') {
-            input.background = 'transparent';
-          }
-          if (m.thinkingLevels && m.thinkingLevels.length) {
-            input.thinking_level = thinkingLevel || m.defaultThinking || 'medium';
-            input.include_thoughts = false;
-          }
-          if (!forceSingleN && m.maxN > 1 && countVal > 1) {
-            input.n = countVal;
-          }
-          const limitedRefs = (refs || []).slice(0, m.maxRefs || 16);
+          const respFmt = p.agnesResponseFormat || state.agnesResponseFormat || 'url';
+          const extraBody = { response_format: respFmt };
+          const limitedRefs = (refs || []).slice(0, m.maxRefs || 14);
           const refUrls = limitedRefs.map(r => r.dataUrl).filter(Boolean);
-          if (refUrls.length === 1) input.image = refUrls[0];
-          else if (refUrls.length > 1) input.image_urls = refUrls;
+          if (refUrls.length > 0) extraBody.image = refUrls;
+          const body = {
+            model: m.id,
+            prompt,
+            size: resTier || '1K',
+            ratio: ratio || '1:1',
+            extra_body: extraBody
+          };
+          return { protocol: 'agnes-image', base, url, headers, body, isMultipart: false, refField: 'image', requestedCount: countVal, apiAllowedN: [1], outputFormat: 'png', modelId: m.id };
+        }
 
-          const body = { kind: 'image', model: m.id, input };
-          const apiAllowedN = forceSingleN ? [1] : (m.countChoices || (m.maxN === 1 ? [1] : [1, 2, 4]));
-          return { protocol: '65536-task', base, url, headers, body, isMultipart: false, refField: 'image', requestedCount: countVal, apiAllowedN, outputFormat, modelId: m.id };
+        if (m.protocol === 'agnes-video') {
+          const base = (rcfg.baseUrl || 'https://apihub.agnes-ai.com').replace(/\/+$/, '').replace(/\/v1$/i, '');
+          const url = `${base}/v1/videos`;
+          const headers = {
+            'Authorization': `Bearer ${key}`,
+            'Content-Type': 'application/json'
+          };
+          const allowedModes = m.videoModes || ['text'];
+          const rawMode = p.videoMode !== undefined ? p.videoMode : (state.videoMode || 'text');
+          const vMode = allowedModes.includes(rawMode) ? rawMode : allowedModes[0];
+          const secs = String(p.videoSeconds !== undefined ? p.videoSeconds : (state.videoSeconds || m.defaultVideoSeconds || '5'));
+          const seedRaw = String(p.videoSeed !== undefined ? p.videoSeed : (state.videoSeed || '')).trim();
+          const body = {
+            model: m.id,
+            prompt,
+            mode: vMode,
+            seconds: secs,
+            size: m.id === 'agnes-video-2.5-flash' ? '720P' : (resTier || m.defaultResTier || '720P'),
+            aspect_ratio: ratio || '16:9',
+            n: 1
+          };
+          if (seedRaw !== '' && /^-?\d+$/.test(seedRaw)) {
+            body.seed = parseInt(seedRaw, 10);
+          }
+          const limitedRefs = (refs || []).slice(0, vMode === 'keyframe' ? 2 : (m.maxRefs || 8));
+          const refUrls = limitedRefs.map(r => r.dataUrl).filter(Boolean);
+          if (vMode === 'keyframe') {
+            const ff = String(p.videoFirstFrameUrl !== undefined ? p.videoFirstFrameUrl : (state.videoFirstFrameUrl || '')).trim() || refUrls[0] || '';
+            const lf = String(p.videoLastFrameUrl !== undefined ? p.videoLastFrameUrl : (state.videoLastFrameUrl || '')).trim() || (ff === refUrls[0] ? (refUrls[1] || '') : (refUrls[0] || ''));
+            if (ff) body.first_frame = ff;
+            if (lf) body.last_frame = lf;
+          } else if (vMode === 'reference') {
+            if (refUrls.length > 0) body.images = refUrls;
+            const audRaw = String(p.videoRefAudios !== undefined ? p.videoRefAudios : (state.videoRefAudios || '')).trim();
+            if (audRaw) {
+              const audList = audRaw.split(/[,\n\s]+/).map(s => s.trim()).filter(Boolean).slice(0, m.maxRefAudios || 3);
+              if (audList.length) body.audios = audList;
+            }
+            if (m.supportsRefVideo) {
+              const vidUrl = String(p.videoRefVideoUrl !== undefined ? p.videoRefVideoUrl : (state.videoRefVideoUrl || '')).trim();
+              if (vidUrl) {
+                const startSec = Number(p.videoRefStartSec !== undefined ? p.videoRefStartSec : state.videoRefStartSec) || 0;
+                const reqAud = !!(p.videoRefRequireAudio !== undefined ? p.videoRefRequireAudio : state.videoRefRequireAudio);
+                body.videos = [{ url: vidUrl, start_seconds: startSec, require_audio: reqAud }];
+              }
+            }
+          }
+          return { protocol: 'agnes-video', base, url, headers, body, isMultipart: false, refField: '', requestedCount: 1, apiAllowedN: [1], outputFormat: 'mp4', modelId: m.id, isVideo: true, videoMode: vMode };
         }
 
         const base = (rcfg.baseUrl || 'https://api.soonstudio.ai').replace(/\/+$/, '').replace(/\/v1$/i, '');
@@ -4926,7 +5434,7 @@
         const hasRefs = (refs || []).length > 0 && outputFormat !== 'svg';
         const url = hasRefs ? `${base}/v1/images/edits` : `${base}/v1/images/generations`;
         const isMultipart = hasRefs && m.editAsMultipart;
-        const sizeStr = p.sizeStr || getResolvedSize();
+        const sizeStr = p.sizeStr || (resolvedSpecRatio ? resolvedSpecRatio.sizeStr : getResolvedSizeFor(m, resTier, ratio));
 
         const headers = {
           'Authorization': `Bearer ${key}`,
@@ -4966,7 +5474,7 @@
 
       function buildCompactFiles(usedRefs, maxRefs) {
         return (usedRefs || []).slice(0, maxRefs || 16).map((r, idx) => {
-          let lp = r.localPath || '';
+          let lp = r.localPath || ((typeof r.dataUrl === 'string' && r.dataUrl.startsWith('file://')) ? decodeURIComponent(r.dataUrl.replace(/^file:\/\//, '').split('?')[0]) : '');
           let rawB64 = lp ? '' : (r.base64 || (r.dataUrl && r.dataUrl.startsWith('data:') && r.dataUrl.includes(',') ? r.dataUrl.split(',')[1] : ''));
           if (!lp && rawB64 && rawB64.length > 200000) {
             const off = offloadRefToNative(rawB64, r.mime || 'image/jpeg', r.name || `ref_${idx}.jpg`);
@@ -5017,6 +5525,8 @@
             mime: a.mime || (mimeMatch ? mimeMatch[1] : 'image/jpeg'),
             thumbUrl: u,
             dataUrl: a.url || u,
+            width: a.width || 0,
+            height: a.height || 0,
             localPath: a.localPath || '',
             base64: a.localPath ? '' : (isData && u.includes(',') ? u.split(',')[1] : '')
           };
@@ -5053,9 +5563,8 @@
           try {
             const spec = buildRequestSpec(msg.prompt, restoredRefs, { ...sp, forceSingleN: true });
             const nativeBody = JSON.parse(JSON.stringify(spec.body));
-            if (spec.protocol === '65536-task' && nativeBody.input) {
-              delete nativeBody.input.image;
-              delete nativeBody.input.image_urls;
+            if (spec.protocol === 'agnes-image' && nativeBody.extra_body) {
+              delete nativeBody.extra_body.image;
             }
             const compactFiles = buildCompactFiles(restoredRefs, m.maxRefs || 16);
             window.HhuiNative.startGenerationTask(slot.taskId, JSON.stringify({
@@ -5317,8 +5826,14 @@
 
         const session = getActiveSession();
         const m = getCurrentModel();
-        const sizeStr = getResolvedSize();
         const usedRefs = overrideRefs !== undefined ? overrideRefs : [...state.refs];
+        if (state.ratio === 'follow_ref' && usedRefs.length > 0) {
+          await Promise.all(usedRefs.map(r => probeRefDimensionsAsync(r)));
+        }
+        const effSendRatio = resolveEffectiveRatio(m, state.resTier, state.ratio, prompt, usedRefs, overrideRefs !== undefined ? -1 : state.followRefIndex);
+        const sendRatio = effSendRatio.ratio;
+        const sizeStr = effSendRatio.sizeStr;
+        const followSuffix = (state.ratio === 'follow_ref' && effSendRatio.targetIdx >= 0) ? ` (跟图${effSendRatio.targetIdx + 1})` : '';
 
         if (session.messages.length === 0) {
           session.title = prompt.length > 14 ? prompt.slice(0, 14) + '…' : prompt;
@@ -5326,7 +5841,27 @@
         session.updatedAt = Date.now();
 
         const activeSelRef = usedRefs.find(r => r && r.selectionContext);
-        const targetCount = (activeSelRef || state.outputFormat === 'svg')
+        if (m.isVideo) {
+          const allowedModes = m.videoModes || ['text'];
+          const vMode = allowedModes.includes(state.videoMode) ? state.videoMode : allowedModes[0];
+          if (vMode === 'keyframe') {
+            const hasKf = usedRefs.length > 0 || !!(state.videoFirstFrameUrl || '').trim() || !!(state.videoLastFrameUrl || '').trim();
+            if (!hasKf) {
+              showToast('首尾帧模式至少需要 1 张首帧或尾帧（可点左下角上传或填 URL）');
+              return;
+            }
+          } else if (vMode === 'reference') {
+            const hasImg = usedRefs.length > 0;
+            const hasAud = !!(state.videoRefAudios || '').trim();
+            const hasVid = m.supportsRefVideo && !!(state.videoRefVideoUrl || '').trim();
+            if (!hasImg && !hasAud && !hasVid) {
+              showToast(m.supportsRefVideo ? '参考模式至少需提供图片、音频或视频中的一类素材' : 'Flash 参考模式至少需提供图片或音频素材');
+              return;
+            }
+          }
+        }
+
+        const targetCount = (activeSelRef || state.outputFormat === 'svg' || m.isVideo)
           ? 1
           : Math.max(1, Math.min(10, Number(state.count) || 1));
         const startTs = Date.now();
@@ -5334,7 +5869,7 @@
         const slotParams = {
           relayId: activeRelay.id,
           modelId: m.id,
-          ratio: state.ratio,
+          ratio: sendRatio,
           resTier: state.resTier,
           sizeStr,
           quality: state.quality,
@@ -5343,6 +5878,16 @@
           background: state.background,
           outputFormat: state.outputFormat,
           thinkingLevel: state.thinkingLevel,
+          agnesResponseFormat: state.agnesResponseFormat,
+          videoMode: state.videoMode,
+          videoSeconds: state.videoSeconds,
+          videoSeed: state.videoSeed,
+          videoFirstFrameUrl: state.videoFirstFrameUrl,
+          videoLastFrameUrl: state.videoLastFrameUrl,
+          videoRefAudios: state.videoRefAudios,
+          videoRefVideoUrl: state.videoRefVideoUrl,
+          videoRefStartSec: state.videoRefStartSec,
+          videoRefRequireAudio: state.videoRefRequireAudio,
           gifFrames: state.gifFrames,
           gifDelay: state.gifDelay
         };
@@ -5355,23 +5900,29 @@
           refAssets: usedRefs.map((r, idx) => ({
             name: r.name || `ref_${idx}.jpg`,
             mime: r.mime || 'image/jpeg',
+            width: r.width || 0,
+            height: r.height || 0,
             localPath: r.localPath || '',
             url: (!r.localPath && r.dataUrl && r.dataUrl.startsWith('http')) ? r.dataUrl : ''
           })),
-          paramSummary: `${m.name} · ${state.ratio} · ${state.resTier}${targetCount > 1 ? ` · ${targetCount}张` : ''}`
+          paramSummary: `${m.name} · ${sendRatio}${followSuffix} · ${state.resTier}${targetCount > 1 ? ` · ${targetCount}张` : ''}`
         };
 
         const taskMsg = {
           id: taskIdBase,
           role: 'assistant',
           status: 'running',
-          statusText: '提交任务中...',
+          statusText: m.isVideo ? '正在提交 Agnes 视频生成任务...' : '提交任务中...',
           prompt,
           modelId: m.id,
           modelName: m.name,
-          ratio: state.ratio,
+          mediaType: m.isVideo ? 'video' : 'image',
+          videoSeconds: m.isVideo ? state.videoSeconds : '',
+          videoUrl: '',
+          videoId: '',
+          ratio: sendRatio,
           resTier: state.resTier,
-          sizeLabel: `${state.ratio} (${sizeStr})`,
+          sizeLabel: m.isVideo ? `${sendRatio} · ${state.resTier} · ${state.videoSeconds}s` : `${sendRatio} (${sizeStr})`,
           requestedCount: targetCount,
           startTs,
           slotParams,
@@ -5396,7 +5947,9 @@
           input.value = '';
           input.style.height = 'auto';
           state.refs = [];
+          state.followRefIndex = -1;
           renderPendingRefs();
+          if (state.ratio === 'follow_ref') renderParams();
         }
         persistSessions();
         renderTopbar();
@@ -5416,9 +5969,8 @@
               taskMsg.slots.forEach((slot, idx) => {
                 const spec = buildRequestSpec(prompt, usedRefs, { ...slotParams, forceSingleN: true });
                 const nativeBody = JSON.parse(JSON.stringify(spec.body));
-                if (spec.protocol === '65536-task' && nativeBody.input) {
-                  delete nativeBody.input.image;
-                  delete nativeBody.input.image_urls;
+                if (spec.protocol === 'agnes-image' && nativeBody.extra_body) {
+                  delete nativeBody.extra_body.image;
                 }
                 window.HhuiNative.startGenerationTask(slot.taskId, JSON.stringify({
                   protocol: spec.protocol,
@@ -5441,9 +5993,17 @@
             } else {
               const spec = buildRequestSpec(prompt, usedRefs, { ...slotParams, forceSingleN: true });
               const nativeBody = JSON.parse(JSON.stringify(spec.body));
-              if (spec.protocol === '65536-task' && nativeBody.input) {
-                delete nativeBody.input.image;
-                delete nativeBody.input.image_urls;
+              if (spec.protocol === 'agnes-image' && nativeBody.extra_body) {
+                delete nativeBody.extra_body.image;
+              }
+              if (spec.protocol === 'agnes-video') {
+                if (typeof nativeBody.first_frame === 'string' && !nativeBody.first_frame.startsWith('http')) delete nativeBody.first_frame;
+                if (typeof nativeBody.last_frame === 'string' && !nativeBody.last_frame.startsWith('http')) delete nativeBody.last_frame;
+                if (Array.isArray(nativeBody.images)) {
+                  const httpOnly = nativeBody.images.filter(u => typeof u === 'string' && u.startsWith('http'));
+                  if (httpOnly.length) nativeBody.images = httpOnly;
+                  else delete nativeBody.images;
+                }
               }
               window.HhuiNative.startGenerationTask(taskMsg.id, JSON.stringify({
                 protocol: spec.protocol,
@@ -5518,9 +6078,22 @@
           let imgs = [];
           if (state.settings.demoMode) {
             await new Promise(r => setTimeout(r, 650));
+            if (m.isVideo) {
+              taskMsg.statusText = 'Agnes 视频渲染中 · 进度 65%';
+              renderChatStream(true);
+              await new Promise(r => setTimeout(r, 550));
+              taskMsg.status = 'done';
+              taskMsg.mediaType = 'video';
+              taskMsg.videoId = 'demo_vid_' + Date.now();
+              taskMsg.images = [makeDemoImage('Agnes Video 3.0 Preview: ' + prompt, sendRatio, sizeStr, 0)];
+              taskMsg.elapsed = `${((Date.now() - startTs) / 1000).toFixed(1)}s`;
+              persistSessions();
+              renderChatStream();
+              return;
+            }
             const activeSelRef = usedRefs.find(r => r && r.selectionContext);
             if (activeSelRef && activeSelRef.selectionContext) {
-              const patchDemo = makeDemoImage('局部重绘: ' + prompt, state.ratio, sizeStr, 1);
+              const patchDemo = makeDemoImage('局部重绘: ' + prompt, sendRatio, sizeStr, 1);
               const fusedUrl = await browserDemoFuse(activeSelRef.selectionContext, patchDemo, true);
               imgs = [fusedUrl];
               taskMsg.isFused = true;
@@ -5533,29 +6106,59 @@
               taskMsg.statusText = `已出图，正在拉取原图 (1/${n} · 2.4 MB / 3.8 MB)...`;
               renderChatStream(true);
               await new Promise(r => setTimeout(r, 380));
-              for (let i = 0; i < n; i++) imgs.push(makeDemoImage(prompt, state.ratio, sizeStr, i));
+              for (let i = 0; i < n; i++) imgs.push(makeDemoImage(prompt, sendRatio, sizeStr, i));
             }
           } else {
             const spec = buildRequestSpec(prompt, usedRefs);
+            if (spec.protocol === 'agnes-video') {
+              const created = await nativeOrFetchPost(spec.url, spec.headers, spec.body, false, '', []);
+              const vid = created.video_id || '';
+              if (!vid) throw new Error(created.error?.message || 'Agnes 视频接口未返回 video_id');
+              taskMsg.videoId = vid;
+              const pollUrl = `${spec.base}/agnesapi?video_id=${encodeURIComponent(vid)}&model_name=${encodeURIComponent(m.id)}`;
+              const pollHeaders = { 'Authorization': spec.headers['Authorization'] };
+              let videoUrl = '';
+              for (let i = 1; i <= 360; i++) {
+                taskMsg.statusText = `Agnes 视频生成中 · 第 ${i} 次轮询`;
+                renderChatStream(true);
+                await new Promise(r => setTimeout(r, 10000));
+                const pollRes = await nativeOrFetchGet(pollUrl, pollHeaders);
+                const st = String(pollRes.status || '').toLowerCase();
+                if (typeof pollRes.progress === 'number') {
+                  taskMsg.statusText = `Agnes 视频生成中 · 进度 ${pollRes.progress}%`;
+                  renderChatStream(true);
+                }
+                if (st === 'completed' && pollRes.url) {
+                  videoUrl = pollRes.url;
+                  break;
+                }
+                if (st === 'failed') {
+                  throw new Error(pollRes.error?.message || pollRes.error || 'Agnes 视频生成失败');
+                }
+              }
+              if (!videoUrl) throw new Error('Agnes 视频生成超时，未获取到视频链接');
+              taskMsg.status = 'done';
+              taskMsg.mediaType = 'video';
+              taskMsg.videoUrl = videoUrl;
+              taskMsg.elapsed = `${((Date.now() - startTs) / 1000).toFixed(1)}s`;
+              persistSessions();
+              renderChatStream();
+              return;
+            }
             const json = await nativeOrFetchPost(spec.url, spec.headers, spec.body, spec.isMultipart, spec.refField, usedRefs);
             imgs = extractImages(json);
             const taskId = json.task_id || json.id || json.data?.task_id;
-            if (!imgs.length && taskId) {
-              const is65536 = spec.protocol === '65536-task';
-              const pollUrl = is65536
-                ? `${spec.base}/v1/tasks/${encodeURIComponent(taskId)}`
-                : `${spec.base}/v1/images/tasks/${encodeURIComponent(taskId)}`;
-              const pollHeaders = is65536
-                ? { 'Authorization': spec.headers['Authorization'] }
-                : {
-                    'Authorization': spec.headers['Authorization'],
-                    'x-studio-channel-group': spec.headers['x-studio-channel-group'],
-                    'x-studio-request-model': m.id
-                  };
+            if (!imgs.length && taskId && spec.protocol !== 'agnes-image') {
+              const pollUrl = `${spec.base}/v1/images/tasks/${encodeURIComponent(taskId)}`;
+              const pollHeaders = {
+                'Authorization': spec.headers['Authorization'],
+                'x-studio-channel-group': spec.headers['x-studio-channel-group'],
+                'x-studio-request-model': m.id
+              };
               for (let i = 1; i <= 90; i++) {
                 taskMsg.statusText = `渲染中 · 查询任务 #${i}`;
                 renderChatStream();
-                await new Promise(r => setTimeout(r, is65536 ? 2000 : 2500));
+                await new Promise(r => setTimeout(r, 2500));
                 const pollRes = await nativeOrFetchGet(pollUrl, pollHeaders);
                 const st = String(pollRes.status || pollRes.data?.status || '').toUpperCase();
                 imgs = extractImages(pollRes);
@@ -5579,6 +6182,24 @@
 
         persistSessions();
         renderChatStream();
+      }
+
+      function saveVideoToDevice(url, modelId) {
+        if (!url) return;
+        const filename = `H辉Ai_${modelId || 'video'}_${Date.now()}.mp4`;
+        if (isAndroidBridge && typeof window.HhuiNative.saveVideo === 'function') {
+          window.HhuiNative.saveVideo(url, filename);
+          showToast('正在保存视频到系统相册 Movies/H辉Ai');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('已开始下载视频');
       }
 
       function saveImageToDevice(url, modelId, silentToast = false) {
@@ -5793,12 +6414,12 @@
         return { x, y, w, h };
       }
 
-      function findClosestModelRatio(targetRatio, modelRatios) {
+      function findClosestModelRatio(targetRatio, modelRatios, tier) {
         if (!Array.isArray(modelRatios) || !modelRatios.length) return state.ratio;
         let bestId = modelRatios[0].id;
         let bestDiff = Infinity;
         for (const item of modelRatios) {
-          const v = parseRatioLabel(item.id);
+          const v = getModelRatioOptionAspect(item, tier);
           if (!v) continue;
           const diff = Math.abs(Math.log(targetRatio / v));
           if (diff < bestDiff) { bestDiff = diff; bestId = item.id; }
@@ -6159,9 +6780,8 @@
               wbState.runningTasks[tid] = { index: i, total: wbCount, statusText: i === 0 ? '提交任务中...' : '排队错峰提交中...' };
               const spec = buildRequestSpec(prompt, usedRefs, { forceSingleN: true });
               const nativeBody = JSON.parse(JSON.stringify(spec.body));
-              if (spec.protocol === '65536-task' && nativeBody.input) {
-                delete nativeBody.input.image;
-                delete nativeBody.input.image_urls;
+              if (spec.protocol === 'agnes-image' && nativeBody.extra_body) {
+                delete nativeBody.extra_body.image;
               }
               window.HhuiNative.startGenerationTask(tid, JSON.stringify({
                 protocol: spec.protocol,
@@ -6286,7 +6906,7 @@
           const modelRatios = getModelRatios(m, state.resTier);
           const padRatio = selContext.paddedRect.w / Math.max(1, selContext.paddedRect.h);
           const exactChosen = selState.ratioLabel && modelRatios.some(r => r.id === selState.ratioLabel) ? selState.ratioLabel : null;
-          state.ratio = exactChosen || findClosestModelRatio(padRatio, modelRatios);
+          state.ratio = exactChosen || findClosestModelRatio(padRatio, modelRatios, state.resTier);
           renderParams();
 
           // Save extracted crop & SelectionContext into standalone Inpaint Workbench
@@ -6427,36 +7047,31 @@
         });
 
         function switchSettingsTab(tabId) {
-          const valid = ['soonstudio', 's65536', 's65536_chat'];
+          const valid = ['soonstudio', 'agnes'];
           state.settingsTab = valid.includes(tabId) ? tabId : 'soonstudio';
           document.querySelectorAll('#settingsRelayTabs [data-settings-tab]').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.settingsTab === state.settingsTab);
           });
           document.getElementById('settingsPanelSoon').classList.toggle('hidden', state.settingsTab !== 'soonstudio');
-          document.getElementById('settingsPanel65536').classList.toggle('hidden', state.settingsTab !== 's65536');
-          document.getElementById('settingsPanel65536Chat').classList.toggle('hidden', state.settingsTab !== 's65536_chat');
+          document.getElementById('settingsPanelAgnes').classList.toggle('hidden', state.settingsTab !== 'agnes');
         }
 
         function openSettingsForRelay(tabId) {
           const soon = getRelayConfig('soonstudio');
-          const s65 = getRelayConfig('s65536');
-          const s65c = (state.settings.relays && state.settings.relays.s65536_chat) || { baseUrl: 'https://api.65536.space', apiKey: '', modelId: 'grok-4.7' };
+          const agnes = getRelayConfig('agnes');
           document.getElementById('apiKeyInput').value = soon.apiKey || '';
           document.getElementById('baseUrlInput').value = soon.baseUrl || 'https://api.soonstudio.ai';
           document.getElementById('channelGroupInput').value = soon.channelGroup || 'default';
-          document.getElementById('apiKey65536Input').value = s65.apiKey || '';
-          document.getElementById('baseUrl65536Input').value = s65.baseUrl || 'https://task.65536.space';
-          document.getElementById('apiKey65536ChatInput').value = s65c.apiKey || '';
-          document.getElementById('baseUrl65536ChatInput').value = s65c.baseUrl || 'https://api.65536.space';
-          document.getElementById('model65536ChatInput').value = s65c.modelId || 'grok-4.7';
+          document.getElementById('apiKeyAgnesInput').value = agnes.apiKey || '';
+          document.getElementById('baseUrlAgnesInput').value = agnes.baseUrl || 'https://apihub.agnes-ai.com';
+          document.getElementById('modelAgnesChatInput').value = agnes.chatModelId || 'agnes-3.0-pro';
           document.getElementById('tabDotSoon').classList.toggle('on', !!(soon.apiKey || '').trim());
-          document.getElementById('tabDot65536').classList.toggle('on', !!(s65.apiKey || '').trim());
-          document.getElementById('tabDot65536Chat').classList.toggle('on', !!(s65c.apiKey || '').trim());
+          document.getElementById('tabDotAgnes').classList.toggle('on', !!(agnes.apiKey || '').trim());
           document.getElementById('toggleDemo').classList.toggle('on', !!state.settings.demoMode);
           const refOrigBtn = document.getElementById('toggleRefOriginal');
           if (refOrigBtn) refOrigBtn.classList.toggle('on', !!state.settings.refOriginalUpload);
           const defaultTab = wbState.activeMode === 'talk'
-            ? (talkState.relayId === 's65536_chat' ? 's65536_chat' : 'soonstudio')
+            ? ((talkState.relayId === 'agnes_chat' || talkState.relayId === 'agnes_flash') ? 'agnes' : 'soonstudio')
             : (state.relayId || 'soonstudio');
           if (typeof refreshGenCacheInfo === 'function') refreshGenCacheInfo();
           switchSettingsTab(tabId || defaultTab);
@@ -6480,11 +7095,7 @@
           if (!btn) return;
           document.getElementById('baseUrlInput').value = btn.dataset.line;
         });
-        document.getElementById('linePills65536').addEventListener('click', e => {
-          const btn = e.target.closest('[data-line65536]');
-          if (!btn) return;
-          document.getElementById('baseUrl65536Input').value = btn.dataset.line65536;
-        });
+        // (Agnes AI uses unified https://apihub.agnes-ai.com endpoint)
         function refreshGenCacheInfo() {
           const el = document.getElementById('genCacheInfoText');
           if (!el) return;
@@ -6535,16 +7146,12 @@
           soon.baseUrl = document.getElementById('baseUrlInput').value.trim() || 'https://api.soonstudio.ai';
           soon.channelGroup = document.getElementById('channelGroupInput').value.trim() || 'default';
 
-          const s65 = getRelayConfig('s65536');
-          s65.apiKey = document.getElementById('apiKey65536Input').value.trim();
-          s65.baseUrl = document.getElementById('baseUrl65536Input').value.trim() || 'https://task.65536.space';
+          const agnes = getRelayConfig('agnes');
+          agnes.apiKey = document.getElementById('apiKeyAgnesInput').value.trim();
+          agnes.baseUrl = (document.getElementById('baseUrlAgnesInput').value.trim() || 'https://apihub.agnes-ai.com').replace(/\/+$/, '').replace(/\/v1$/i, '');
+          agnes.chatModelId = document.getElementById('modelAgnesChatInput').value.trim() || 'agnes-3.0-pro';
 
-          if (!state.settings.relays.s65536_chat) state.settings.relays.s65536_chat = {};
-          state.settings.relays.s65536_chat.apiKey = document.getElementById('apiKey65536ChatInput').value.trim();
-          state.settings.relays.s65536_chat.baseUrl = document.getElementById('baseUrl65536ChatInput').value.trim() || 'https://api.65536.space';
-          state.settings.relays.s65536_chat.modelId = document.getElementById('model65536ChatInput').value.trim() || 'grok-4.7';
-
-          if (soon.apiKey || s65.apiKey || state.settings.relays.s65536_chat.apiKey) state.settings.demoMode = false;
+          if (soon.apiKey || agnes.apiKey) state.settings.demoMode = false;
           persistSettings();
           renderTopbar();
           renderParams();
@@ -6590,7 +7197,7 @@
           const t = e.target.closest('[data-tier]');
           if (t) { state.resTier = t.dataset.tier; renderParams(); return; }
           const r = e.target.closest('[data-ratio]');
-          if (r) { state.ratio = r.dataset.ratio; renderParams(); return; }
+          if (r) { state.ratio = r.dataset.ratio; renderParams(); renderPendingRefs(); return; }
           const q = e.target.closest('[data-quality]');
           if (q) { state.quality = q.dataset.quality; renderParams(); return; }
           const c = e.target.closest('[data-complexity]');
@@ -6605,7 +7212,36 @@
           if (n && !n.disabled) { state.count = Number(n.dataset.count); renderParams(); return; }
           const th = e.target.closest('[data-thinking]');
           if (th) { state.thinkingLevel = th.dataset.thinking; renderParams(); return; }
+          const agResp = e.target.closest('[data-agnes-resp]');
+          if (agResp) { state.agnesResponseFormat = agResp.dataset.agnesResp; renderParams(); return; }
+          const vMode = e.target.closest('[data-video-mode]');
+          if (vMode) {
+            state.videoMode = vMode.dataset.videoMode;
+            if (state.videoMode === 'text' && state.refs.length) {
+              state.refs = [];
+              renderPendingRefs();
+            }
+            renderParams();
+            return;
+          }
+          const vSec = e.target.closest('[data-video-sec]');
+          if (vSec) { state.videoSeconds = vSec.dataset.videoSec; renderParams(); return; }
         });
+
+        const videoSeedEl = document.getElementById('videoSeedInput');
+        if (videoSeedEl) videoSeedEl.addEventListener('input', e => { state.videoSeed = (e.target.value || '').trim(); });
+        const vFfEl = document.getElementById('videoFirstFrameUrl');
+        if (vFfEl) vFfEl.addEventListener('input', e => { state.videoFirstFrameUrl = (e.target.value || '').trim(); });
+        const vLfEl = document.getElementById('videoLastFrameUrl');
+        if (vLfEl) vLfEl.addEventListener('input', e => { state.videoLastFrameUrl = (e.target.value || '').trim(); });
+        const vAudEl = document.getElementById('videoRefAudiosInput');
+        if (vAudEl) vAudEl.addEventListener('input', e => { state.videoRefAudios = (e.target.value || '').trim(); });
+        const vVidEl = document.getElementById('videoRefVideoUrl');
+        if (vVidEl) vVidEl.addEventListener('input', e => { state.videoRefVideoUrl = (e.target.value || '').trim(); });
+        const vStartEl = document.getElementById('videoRefStartSec');
+        if (vStartEl) vStartEl.addEventListener('input', e => { state.videoRefStartSec = Math.max(0, Number(e.target.value) || 0); });
+        const btnReqAud = document.getElementById('btnVideoRequireAudio');
+        if (btnReqAud) btnReqAud.addEventListener('click', () => { state.videoRefRequireAudio = !state.videoRefRequireAudio; renderParams(); });
 
         document.getElementById('gifFrames').addEventListener('change', e => {
           state.gifFrames = Math.max(2, Math.min(16, Number(e.target.value) || 9));
@@ -6640,16 +7276,41 @@
                 loadingRefCount = Math.max(0, loadingRefCount - 1);
                 pendingRefPromises = pendingRefPromises.filter(x => x !== p);
                 renderPendingRefs();
+                if (state.ratio === 'follow_ref') renderParams();
               });
             pendingRefPromises.push(p);
           });
           e.target.value = '';
         });
+        document.getElementById('pendingRefs').addEventListener('load', e => {
+          const img = e.target;
+          if (!img || img.tagName !== 'IMG' || !img.dataset.refImg) return;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            const item = state.refs.find(r => r.id === img.dataset.refImg);
+            if (item && (item.width !== img.naturalWidth || item.height !== img.naturalHeight)) {
+              item.width = img.naturalWidth;
+              item.height = img.naturalHeight;
+              if (state.ratio === 'follow_ref') renderParams();
+            }
+          }
+        }, true);
         document.getElementById('pendingRefs').addEventListener('click', e => {
           const rm = e.target.closest('[data-rm-ref]');
-          if (!rm) return;
-          state.refs = state.refs.filter(r => r.id !== rm.dataset.rmRef);
-          renderPendingRefs();
+          if (rm) {
+            state.refs = state.refs.filter(r => r.id !== rm.dataset.rmRef);
+            if (state.followRefIndex >= state.refs.length) state.followRefIndex = -1;
+            renderPendingRefs();
+            if (state.ratio === 'follow_ref') renderParams();
+            return;
+          }
+          const chip = e.target.closest('[data-ref-idx]');
+          if (chip && state.ratio === 'follow_ref' && state.refs.length >= 2) {
+            const idx = Number(chip.dataset.refIdx);
+            state.followRefIndex = (state.followRefIndex === idx) ? -1 : idx;
+            renderPendingRefs();
+            renderParams();
+            showToast(state.followRefIndex >= 0 ? `已手动锁定图${idx + 1}为比例基准（再点恢复自动）` : '已恢复按文案自动识别比例');
+          }
         });
 
         // Composer input auto-resize + send
@@ -6657,6 +7318,10 @@
         input.addEventListener('input', () => {
           input.style.height = 'auto';
           input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+          if (state.ratio === 'follow_ref' && state.refs.length >= 2) {
+            renderParams();
+            renderPendingRefs();
+          }
         });
         input.addEventListener('keydown', e => {
           if (e.key === 'Enter' && !e.shiftKey) {
@@ -6754,17 +7419,23 @@
                   const a = assets[i] || {};
                   const isData = typeof u === 'string' && u.startsWith('data:');
                   const mimeMatch = isData ? u.match(/^data:([^;]+);/) : null;
-                  return {
+                  const item = {
                     id: 'r_' + Date.now() + '_' + i,
                     name: a.name || `ref_${i}.jpg`,
                     mime: a.mime || (mimeMatch ? mimeMatch[1] : 'image/jpeg'),
+                    width: a.width || 0,
+                    height: a.height || 0,
                     thumbUrl: u,
                     dataUrl: a.url || u,
                     localPath: a.localPath || '',
                     base64: a.localPath ? '' : (isData && u.includes(',') ? u.split(',')[1] : '')
                   };
+                  ensureRefDimensions(item);
+                  return item;
                 });
+                state.followRefIndex = -1;
                 renderPendingRefs();
+                if (state.ratio === 'follow_ref') renderParams();
                 showToast(`已复用提示词与 ${state.refs.length} 张参考图`);
               } else {
                 showToast('已复用提示词到输入框');
@@ -6785,9 +7456,27 @@
             saveImageToDevice(quickSave.dataset.saveUrl, quickSave.dataset.saveName || state.modelId);
             return;
           }
+          const saveVidBtn = e.target.closest('[data-save-video-msg]');
+          if (saveVidBtn) {
+            const msg = getActiveSession().messages.find(m => m.id === saveVidBtn.dataset.saveVideoMsg);
+            if (msg && msg.videoUrl) saveVideoToDevice(msg.videoUrl, msg.modelId);
+            return;
+          }
+          const copyVidBtn = e.target.closest('[data-copy-video-msg]');
+          if (copyVidBtn) {
+            const msg = getActiveSession().messages.find(m => m.id === copyVidBtn.dataset.copyVideoMsg);
+            if (msg && msg.videoUrl) {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(msg.videoUrl).then(() => showToast('已复制视频链接')).catch(() => showToast('复制失败'));
+              } else {
+                showToast('已复制视频链接');
+              }
+            }
+            return;
+          }
           const zoom = e.target.closest('[data-zoom-img]');
           if (zoom) {
-            openLightbox(zoom.dataset.zoomImg, zoom.dataset.zoomTitle || '图片预览', zoom.dataset.zoomPrefix || state.modelId);
+            openLightbox(zoom.dataset.zoomImg, zoom.dataset.zoomTitle || '图片预览', zoom.dataset.zoomPrefix || state.modelId, zoom.dataset.zoomRatio || '');
             return;
           }
           const save = e.target.closest('[data-save-msg]');
@@ -6839,8 +7528,24 @@
             const msg = getActiveSession().messages.find(m => m.id === refBtn.dataset.refMsg);
             if (msg && msg.images && msg.images[0]) {
               const url = msg.images[0];
-              state.refs.push({ id: 'r_' + Date.now(), name: 'ref.png', mime: 'image/png', dataUrl: url, base64: url.includes(',') ? url.split(',')[1] : '' });
+              const cardImgEl = document.getElementById('img_' + msg.id);
+              let rw = (cardImgEl && cardImgEl.naturalWidth > 0) ? cardImgEl.naturalWidth : 0;
+              let rh = (cardImgEl && cardImgEl.naturalHeight > 0) ? cardImgEl.naturalHeight : 0;
+              if (!(rw > 0 && rh > 0) && msg.ratio) {
+                const rv = parseRatioLabel(msg.ratio);
+                if (rv) { rw = Math.round(rv * 1000); rh = 1000; }
+              }
+              const lp = (typeof url === 'string' && url.startsWith('file://')) ? decodeURIComponent(url.replace(/^file:\/\//, '').split('?')[0]) : '';
+              const addedRef = {
+                id: 'r_' + Date.now(), name: 'ref.png', mime: 'image/png',
+                width: rw, height: rh, sourceRatio: msg.ratio || '', localPath: lp,
+                thumbUrl: (msg.thumbUrls && msg.thumbUrls[0]) || url,
+                dataUrl: url, base64: url.includes(',') ? url.split(',')[1] : ''
+              };
+              state.refs.push(addedRef);
+              ensureRefDimensions(addedRef);
               renderPendingRefs();
+              if (state.ratio === 'follow_ref') renderParams();
               showToast('已加入参考图');
             }
             return;
@@ -6958,13 +7663,14 @@
           lbView.closedAt = Date.now();
           document.getElementById('lightboxModal').classList.remove('open');
         }
-        function openLightbox(url, title, savePrefix) {
+        function openLightbox(url, title, savePrefix, ratioLabel) {
           if (!url) return;
           if (lbView.closedAt && Date.now() - lbView.closedAt < 350) return;
           clearLbSingleTap();
           clearLbLongPress();
           state.lightboxUrl = url;
           lbView.savePrefix = savePrefix || state.modelId || 'hhui_ai';
+          lbView.ratioLabel = ratioLabel || '';
           document.getElementById('lightboxTitle').textContent = title || '图片预览';
           lbImgEl.src = url;
           resetLightboxTransform(false);
@@ -7157,8 +7863,19 @@
         });
         document.getElementById('btnLightboxRef').addEventListener('click', () => {
           if (!state.lightboxUrl) return;
-          state.refs.push({ id: 'r_' + Date.now(), name: 'ref.png', mime: 'image/png', dataUrl: state.lightboxUrl, base64: state.lightboxUrl.includes(',') ? state.lightboxUrl.split(',')[1] : '' });
+          const lbLp = (typeof state.lightboxUrl === 'string' && state.lightboxUrl.startsWith('file://')) ? decodeURIComponent(state.lightboxUrl.replace(/^file:\/\//, '').split('?')[0]) : '';
+          const addedLbRef = {
+            id: 'r_' + Date.now(), name: 'ref.png', mime: 'image/png',
+            width: (lbImgEl && lbImgEl.naturalWidth > 0) ? lbImgEl.naturalWidth : 0,
+            height: (lbImgEl && lbImgEl.naturalHeight > 0) ? lbImgEl.naturalHeight : 0,
+            sourceRatio: lbView.ratioLabel || '',
+            localPath: lbLp,
+            dataUrl: state.lightboxUrl, base64: state.lightboxUrl.includes(',') ? state.lightboxUrl.split(',')[1] : ''
+          };
+          state.refs.push(addedLbRef);
+          ensureRefDimensions(addedLbRef);
           renderPendingRefs();
+          if (state.ratio === 'follow_ref') renderParams();
           document.getElementById('lightboxModal').classList.remove('open');
           showToast('已加入参考图');
         });
@@ -7908,6 +8625,9 @@
               if (update.statusText !== undefined) msg.statusText = update.statusText;
               if (Array.isArray(update.images) && update.images.length) msg.images = update.images;
               if (Array.isArray(update.thumbUrls) && update.thumbUrls.length) msg.thumbUrls = update.thumbUrls;
+              if (update.mediaType) msg.mediaType = update.mediaType;
+              if (update.videoUrl) msg.videoUrl = update.videoUrl;
+              if (update.videoId) msg.videoId = update.videoId;
               if (update.elapsed) msg.elapsed = update.elapsed;
               if (update.error) msg.error = update.error;
               if (update.partialWarning !== undefined) msg.partialWarning = update.partialWarning;
@@ -7973,7 +8693,7 @@
 
 
       /* =====================================================================
-         Dedicated AI Talk Window Engine (Grok-4.7 · SoonStudio + 65535 Heavy)
+         Dedicated AI Talk Window Engine (SoonStudio Grok-4.7 + Agnes 3.0 Pro)
          ===================================================================== */
       const TALK_SESSIONS_KEY = 'hhui_talk_sessions_v1';
       const TALK_PRESETS = {
@@ -8000,16 +8720,24 @@
       };
 
       const talkState = {
-        relayId: 'soon_chat', // 'soon_chat' | 's65536_chat'
+        relayId: 'soon_chat', // 'soon_chat' | 'agnes_chat' | 'agnes_flash'
         presetId: 'free',
         keepContext: true,
+        temperature: 0.7,
+        topP: 0,
+        maxTokens: 0,
+        thinkingEnabled: true,
         maxContextTurns: 12,
         sessions: [],
         activeId: null,
         pendingImgs: [], // { id, name, dataUrl }
         streaming: false,
         abortCtrl: null,
-        drawerOpen: false
+        drawerOpen: false,
+        autoScroll: true,
+        userTouchingStream: false,
+        _rafPending: false,
+        _rafMsg: null
       };
 
       function createTalkSession(title) {
@@ -8074,14 +8802,15 @@
       }
 
       function getTalkRelayMeta(relayId) {
-        if (relayId === 's65536_chat') {
-          const cfg = (state.settings.relays && state.settings.relays.s65536_chat) || {};
+        if (relayId === 'agnes_chat' || relayId === 'agnes_flash') {
+          const cfg = getRelayConfig('agnes');
+          const isFlash = relayId === 'agnes_flash';
           return {
-            id: 's65536_chat',
-            shortName: '65535 Grok-Heavy',
-            baseUrl: (cfg.baseUrl || 'https://api.65536.space').replace(/\/+$/, ''),
+            id: relayId,
+            shortName: isFlash ? 'Agnes 3.0 Flash' : 'Agnes 3.0 Pro',
+            baseUrl: (cfg.baseUrl || 'https://apihub.agnes-ai.com').replace(/\/+$/, '').replace(/\/v1$/i, ''),
             apiKey: (cfg.apiKey || '').trim(),
-            modelId: (cfg.modelId || 'grok-4.7').trim() || 'grok-4.7',
+            modelId: isFlash ? 'agnes-3.0-flash' : ((cfg.chatModelId || 'agnes-3.0-pro').trim() || 'agnes-3.0-pro'),
             channelGroup: ''
           };
         }
@@ -8089,7 +8818,7 @@
         return {
           id: 'soon_chat',
           shortName: 'SoonStudio',
-          baseUrl: (soon.baseUrl || 'https://api.soonstudio.ai').replace(/\/+$/, ''),
+          baseUrl: (soon.baseUrl || 'https://api.soonstudio.ai').replace(/\/+$/, '').replace(/\/v1$/i, ''),
           apiKey: (soon.apiKey || '').trim(),
           modelId: 'grok-4.7',
           channelGroup: (soon.channelGroup || 'default').trim()
@@ -8115,7 +8844,8 @@
         const found = talkState.sessions.find(s => s.id === id);
         if (!found) return;
         talkState.activeId = found.id;
-        if (found.relayId) talkState.relayId = found.relayId;
+        if (found.relayId === 'soon_chat' || found.relayId === 'agnes_chat' || found.relayId === 'agnes_flash') talkState.relayId = found.relayId;
+        else talkState.relayId = 'soon_chat';
         if (found.presetId && TALK_PRESETS[found.presetId]) talkState.presetId = found.presetId;
         renderTalkView();
         renderTopbar();
@@ -8199,12 +8929,38 @@
 
       function renderTalkToolbar() {
         const soonMeta = getTalkRelayMeta('soon_chat');
-        const s65Meta = getTalkRelayMeta('s65536_chat');
+        const agnesMeta = getTalkRelayMeta('agnes_chat');
+        const isAgnesTalk = talkState.relayId === 'agnes_chat' || talkState.relayId === 'agnes_flash';
         document.getElementById('talkDotSoon').classList.toggle('on', !!soonMeta.apiKey);
-        document.getElementById('talkDot65536').classList.toggle('on', !!s65Meta.apiKey);
+        document.getElementById('talkDotAgnes').classList.toggle('on', !!agnesMeta.apiKey);
+        const flashDot = document.getElementById('talkDotAgnesFlash');
+        if (flashDot) flashDot.classList.toggle('on', !!agnesMeta.apiKey);
         document.querySelectorAll('#talkRelaySeg [data-talk-relay]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.talkRelay === talkState.relayId);
         });
+        document.querySelectorAll('#talkTempPills [data-talk-temp]').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.talkTemp) === Number(talkState.temperature));
+        });
+        document.querySelectorAll('#talkTopPPills [data-talk-topp]').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.talkTopp) === Number(talkState.topP));
+        });
+        document.querySelectorAll('#talkMaxTokPills [data-talk-maxtok]').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.talkMaxtok) === Number(talkState.maxTokens));
+        });
+        const thinkRow = document.getElementById('talkThinkRow');
+        const thinkBtn = document.getElementById('btnTalkThinkToggle');
+        if (thinkRow) thinkRow.classList.toggle('hidden', !isAgnesTalk);
+        if (thinkBtn) {
+          thinkBtn.classList.toggle('active', !!talkState.thinkingEnabled);
+          thinkBtn.textContent = talkState.thinkingEnabled ? '思考 开' : '思考 关';
+        }
+        const pSum = document.getElementById('talkParamsSummary');
+        if (pSum) {
+          const tokStr = talkState.maxTokens > 0 ? `${Math.round(talkState.maxTokens / 1024)}K` : '自动';
+          const tpStr = talkState.topP > 0 ? ` · P=${talkState.topP}` : '';
+          const thStr = isAgnesTalk ? (talkState.thinkingEnabled ? ' · 思考开' : ' · 思考关') : '';
+          pSum.textContent = `T=${talkState.temperature}${tpStr} · ${tokStr}${thStr}`;
+        }
         document.querySelectorAll('#talkPresets [data-talk-preset]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.talkPreset === talkState.presetId);
         });
@@ -8281,7 +9037,7 @@
                 <button type="button" class="talk-starter-card" data-talk-starter="free">
                   <div>
                     <div class="talk-starter-title">多轮自由对话 · 随时新开话题</div>
-                    <div class="talk-starter-desc">自动携带上下文，右上角一键切换 SoonStudio / 65535</div>
+                    <div class="talk-starter-desc">自动携带上下文，一键切换 SoonStudio / Agnes 3.0 Pro</div>
                   </div>
                   <span style="font-size:16px;color:var(--text-muted);">→</span>
                 </button>
@@ -8318,7 +9074,7 @@
             : '';
           const bodyHtml = m.text
             ? `<div class="talk-md">${renderTalkMarkdown(m.text)}${m.pending ? '<span class="talk-cursor"></span>' : ''}</div>`
-            : (m.pending ? `<div style="color:var(--text-muted);font-size:12.5px;">Grok-4.7 思考中<span class="talk-cursor"></span></div>` : '');
+            : (m.pending ? `<div style="color:var(--text-muted);font-size:12.5px;">${escapeHtml(m.modelId || meta.modelId)} 思考中<span class="talk-cursor"></span></div>` : '');
           const isLast = idx === session.messages.length - 1;
           const actionsHtml = !m.pending && m.text ? `
             <div class="talk-ai-actions">
@@ -8332,7 +9088,7 @@
               <div class="talk-msg-meta">
                 <span>${escapeHtml(m.relayLabel || meta.shortName)} · ${escapeHtml(m.modelId || meta.modelId)}</span>
               </div>
-              <div class="talk-bubble-ai">
+              <div class="talk-bubble-ai" id="talkBubble_${m.id}">
                 ${thinkHtml}
                 ${bodyHtml}
                 ${actionsHtml}
@@ -8341,9 +9097,39 @@
           `;
         }).join('');
 
-        if (!keepScroll) {
+        if (!keepScroll && talkState.autoScroll && !talkState.userTouchingStream) {
           stream.scrollTop = stream.scrollHeight;
         }
+      }
+
+      function scheduleStreamingTalkUpdate(aiMsg) {
+        talkState._rafMsg = aiMsg;
+        if (talkState._rafPending) return;
+        talkState._rafPending = true;
+        requestAnimationFrame(() => {
+          talkState._rafPending = false;
+          const m = talkState._rafMsg;
+          if (!m) return;
+          const bubble = document.getElementById('talkBubble_' + m.id);
+          if (!bubble) {
+            renderTalkStream(!talkState.autoScroll);
+            return;
+          }
+          const meta = getTalkRelayMeta(talkState.relayId);
+          const prevDetails = bubble.querySelector('details.talk-think');
+          const wasOpen = prevDetails ? prevDetails.open : false;
+          const thinkHtml = m.thinking
+            ? `<details class="talk-think"${wasOpen ? ' open' : ''}><summary>思考过程</summary><div class="talk-think-body">${escapeHtml(m.thinking)}</div></details>`
+            : '';
+          const bodyHtml = m.text
+            ? `<div class="talk-md">${renderTalkMarkdown(m.text)}${m.pending ? '<span class="talk-cursor"></span>' : ''}</div>`
+            : (m.pending ? `<div style="color:var(--text-muted);font-size:12.5px;">${escapeHtml(m.modelId || meta.modelId)} 思考中<span class="talk-cursor"></span></div>` : '');
+          bubble.innerHTML = thinkHtml + bodyHtml;
+          const stream = document.getElementById('talkStream');
+          if (stream && talkState.autoScroll && !talkState.userTouchingStream) {
+            stream.scrollTop = stream.scrollHeight;
+          }
+        });
       }
 
       function renderTalkView(keepScroll) {
@@ -8451,7 +9237,7 @@
         for (const ch of chunks) {
           if (!talkState.streaming) break;
           aiMsg.text += ch;
-          renderTalkStream();
+          scheduleStreamingTalkUpdate(aiMsg);
           await new Promise(r => setTimeout(r, 22));
         }
       }
@@ -8521,6 +9307,7 @@
         };
         session.messages.push(aiMsg);
         talkState.streaming = true;
+        talkState.autoScroll = true;
         renderTalkView();
         renderTopbar();
         renderSessionList();
@@ -8533,8 +9320,18 @@
             const payload = {
               model: meta.modelId,
               stream: true,
+              temperature: Number(talkState.temperature) || 0.7,
               messages: buildOpenAIMessages(session)
             };
+            if (talkState.topP > 0) {
+              payload.top_p = Number(talkState.topP);
+            }
+            if (talkState.maxTokens > 0) {
+              payload.max_tokens = Number(talkState.maxTokens);
+            }
+            if (talkState.relayId === 'agnes_chat' || talkState.relayId === 'agnes_flash') {
+              payload.chat_template_kwargs = { enable_thinking: !!talkState.thinkingEnabled };
+            }
 
             if (isAndroidBridge && typeof window.HhuiNative.startTalkChat === 'function') {
               await new Promise((resolve, reject) => {
@@ -8545,7 +9342,7 @@
                   if (ev.type === 'delta') {
                     if (ev.thinking) aiMsg.thinking += ev.thinking;
                     if (ev.content) aiMsg.text += ev.content;
-                    renderTalkStream();
+                    scheduleStreamingTalkUpdate(aiMsg);
                   } else if (ev.type === 'done') {
                     delete window.__hhuiTalkHandlers[reqId];
                     talkState.activeNativeReqId = null;
@@ -8616,7 +9413,7 @@
                     if (delta) {
                       if (delta.reasoning_content) aiMsg.thinking += delta.reasoning_content;
                       if (delta.content) aiMsg.text += delta.content;
-                      renderTalkStream();
+                      scheduleStreamingTalkUpdate(aiMsg);
                     }
                   } catch (e) {}
                 }
@@ -8671,7 +9468,27 @@
             renderTalkToolbar();
           });
         }
-        document.getElementById('talkStream').addEventListener('pointerdown', () => {
+        const talkStreamEl = document.getElementById('talkStream');
+        talkStreamEl.addEventListener('touchstart', () => {
+          talkState.userTouchingStream = true;
+        }, { passive: true });
+        talkStreamEl.addEventListener('touchend', () => {
+          talkState.userTouchingStream = false;
+          const dist = talkStreamEl.scrollHeight - talkStreamEl.scrollTop - talkStreamEl.clientHeight;
+          talkState.autoScroll = (dist <= 44);
+        }, { passive: true });
+        talkStreamEl.addEventListener('touchcancel', () => {
+          talkState.userTouchingStream = false;
+        }, { passive: true });
+        talkStreamEl.addEventListener('scroll', () => {
+          const dist = talkStreamEl.scrollHeight - talkStreamEl.scrollTop - talkStreamEl.clientHeight;
+          if (dist > 64) {
+            talkState.autoScroll = false;
+          } else if (dist <= 32) {
+            talkState.autoScroll = true;
+          }
+        }, { passive: true });
+        talkStreamEl.addEventListener('pointerdown', () => {
           if (talkState.drawerOpen) {
             talkState.drawerOpen = false;
             renderTalkToolbar();
@@ -8688,6 +9505,40 @@
           renderTopbar();
         });
 
+        const talkTempEl = document.getElementById('talkTempPills');
+        if (talkTempEl) {
+          talkTempEl.addEventListener('click', e => {
+            const btn = e.target.closest('[data-talk-temp]');
+            if (!btn) return;
+            talkState.temperature = Number(btn.dataset.talkTemp);
+            renderTalkToolbar();
+          });
+        }
+        const talkTopPEl = document.getElementById('talkTopPPills');
+        if (talkTopPEl) {
+          talkTopPEl.addEventListener('click', e => {
+            const btn = e.target.closest('[data-talk-topp]');
+            if (!btn) return;
+            talkState.topP = Number(btn.dataset.talkTopp);
+            renderTalkToolbar();
+          });
+        }
+        const talkMaxTokEl = document.getElementById('talkMaxTokPills');
+        if (talkMaxTokEl) {
+          talkMaxTokEl.addEventListener('click', e => {
+            const btn = e.target.closest('[data-talk-maxtok]');
+            if (!btn) return;
+            talkState.maxTokens = Number(btn.dataset.talkMaxtok);
+            renderTalkToolbar();
+          });
+        }
+        const btnTalkThink = document.getElementById('btnTalkThinkToggle');
+        if (btnTalkThink) {
+          btnTalkThink.addEventListener('click', () => {
+            talkState.thinkingEnabled = !talkState.thinkingEnabled;
+            renderTalkToolbar();
+          });
+        }
         document.getElementById('btnTalkCtxToggle').addEventListener('click', () => {
           talkState.keepContext = !talkState.keepContext;
           renderTalkToolbar();

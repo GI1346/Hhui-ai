@@ -140,7 +140,7 @@ class GenerationService : Service() {
         .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
         .connectTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(180, TimeUnit.SECONDS)
-        .readTimeout(180, TimeUnit.SECONDS)
+        .readTimeout(300, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -476,8 +476,152 @@ class GenerationService : Service() {
         }
 
         val protocol = spec.optString("protocol", "soonstudio").lowercase()
-        val is65536 = (protocol == "65536-task")
+        val isAgnesImage = (protocol == "agnes-image")
+        val isAgnesVideo = (protocol == "agnes-video")
         val protoPrefs = applicationContext.getSharedPreferences("hhui_edit_proto_v1", Context.MODE_PRIVATE)
+
+        // ===== Dedicated Agnes Video (2.5 / 2.5 Flash / 3.0 Preview) async create + /agnesapi poll =====
+        if (isAgnesVideo) {
+            reportRunningStatus(taskClientId, "正在提交 Agnes 视频生成任务...")
+            val payload = JSONObject(bodyObj.toString())
+            val isFlash25 = modelId.equals("agnes-video-2.5-flash", ignoreCase = true)
+            val isV30 = modelId.equals("agnes-video-3.0-preview", ignoreCase = true)
+            val vMode = if (isV30) "text" else payload.optString("mode", "text").lowercase()
+            payload.put("mode", vMode)
+            if (isFlash25) payload.put("size", "720P")
+            when (vMode) {
+                "text" -> {
+                    payload.remove("first_frame"); payload.remove("last_frame")
+                    payload.remove("images"); payload.remove("audios"); payload.remove("videos")
+                }
+                "keyframe" -> {
+                    payload.remove("images"); payload.remove("audios"); payload.remove("videos")
+                    if (!payload.has("first_frame") && resolvedFiles.isNotEmpty()) {
+                        payload.put("first_frame", resolvedFiles[0].dataUrl)
+                    }
+                    if (!payload.has("last_frame") && resolvedFiles.size >= 2) {
+                        payload.put("last_frame", resolvedFiles[1].dataUrl)
+                    }
+                }
+                "reference" -> {
+                    payload.remove("first_frame"); payload.remove("last_frame")
+                    if (isFlash25) payload.remove("videos")
+                    val maxImgs = if (isFlash25) 5 else 8
+                    val imgArr = payload.optJSONArray("images") ?: JSONArray()
+                    for (rf in resolvedFiles) {
+                        if (imgArr.length() >= maxImgs) break
+                        imgArr.put(rf.dataUrl)
+                    }
+                    if (imgArr.length() > 0) payload.put("images", imgArr) else payload.remove("images")
+                }
+            }
+            val rb = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+            val reqBuilder = Request.Builder().url(url).post(rb)
+            headers.keys().forEach { k ->
+                reqBuilder.addHeader(k, headers.getString(k))
+            }
+            val (ok, code, text) = executeWithRetry(reqBuilder, hasIdempotencyKey = false)
+            val postJson = try { JSONObject(text) } catch (_: Exception) { JSONObject() }
+            if (!ok) {
+                val errMsg = postJson.optJSONObject("error")?.optString("message")?.takeIf { it.isNotEmpty() }
+                    ?: postJson.optString("detail").takeIf { it.isNotEmpty() }
+                    ?: postJson.optString("error_message").takeIf { it.isNotEmpty() }
+                    ?: postJson.optString("message").takeIf { it.isNotEmpty() }
+                    ?: if (code == 402) "账户余额不足 (402)" else "HTTP $code: ${text.take(180)}"
+                throw IllegalStateException(errMsg)
+            }
+
+            var finalVideoUrl = postJson.optString("url").takeIf { it.startsWith("http") }
+            val videoId = postJson.optString("video_id").takeIf { it.isNotEmpty() }
+            if (finalVideoUrl.isNullOrEmpty()) {
+                if (videoId.isNullOrEmpty()) {
+                    throw IllegalStateException("未返回 video_id，无法查询视频结果")
+                }
+                val cleanBase = base.trimEnd('/').removeSuffix("/v1")
+                val encodedVid = URLEncoder.encode(videoId, "UTF-8").replace("+", "%20")
+                val encodedModel = URLEncoder.encode(modelId.ifBlank { "agnes-video-3.0-preview" }, "UTF-8").replace("+", "%20")
+                // Official Agnes Video polling endpoint has NO /v1 prefix
+                val pollUrl = "$cleanBase/agnesapi?video_id=$encodedVid&model_name=$encodedModel"
+                var delayMs = if (isV30) 10_000L else 3_000L
+                for (attempt in 1..360) {
+                    val initProg = postJson.optInt("progress", 0)
+                    if (attempt == 1) {
+                        reportRunningStatus(taskClientId, "视频排队渲染中 (${initProg}%) · video_id 已保存")
+                    }
+                    delay(delayMs)
+                    val getReq = Request.Builder()
+                        .url(pollUrl)
+                        .get()
+                        .addHeader("Authorization", headers.optString("Authorization", ""))
+                        .build()
+                    val pollRes: Pair<Int, JSONObject> = try {
+                        client.newCall(getReq).execute().use { r ->
+                            val t = r.body?.string() ?: "{}"
+                            val j = try { JSONObject(t) } catch (_: Exception) { JSONObject() }
+                            r.code to j
+                        }
+                    } catch (_: Exception) {
+                        reportRunningStatus(taskClientId, "查询网络波动，继续轮询同一视频 #$attempt...")
+                        continue
+                    }
+                    val httpStatus = pollRes.first
+                    val pollJson = pollRes.second
+                    if (httpStatus == 429) {
+                        delayMs = (delayMs * 2).coerceAtMost(30_000L)
+                        reportRunningStatus(taskClientId, "查询限流 (429)，延迟后继续查询 #$attempt...")
+                        continue
+                    }
+                    if (httpStatus >= 500) {
+                        delayMs = 10_000L
+                        reportRunningStatus(taskClientId, "服务临时繁忙 ($httpStatus)，继续查询 #$attempt...")
+                        continue
+                    }
+                    if (httpStatus !in 200..299) {
+                        val errMsg = pollJson.optJSONObject("error")?.optString("message")?.takeIf { it.isNotEmpty() }
+                            ?: pollJson.optString("error").takeIf { it.isNotEmpty() && it != "null" }
+                            ?: pollJson.optString("message").takeIf { it.isNotEmpty() }
+                            ?: "查询失败 (HTTP $httpStatus)"
+                        throw IllegalStateException(errMsg)
+                    }
+                    delayMs = 10_000L
+                    val st = pollJson.optString("status", "").lowercase()
+                    val prog = pollJson.optInt("progress", 0)
+                    if (st == "completed") {
+                        finalVideoUrl = pollJson.optString("url").takeIf { it.startsWith("http") }
+                        if (finalVideoUrl.isNullOrEmpty()) {
+                            throw IllegalStateException("视频任务已完成，但未返回顶层 url")
+                        }
+                        break
+                    }
+                    if (st == "failed") {
+                        val errObj = pollJson.optJSONObject("error")
+                        val reason = errObj?.optString("message")?.takeIf { it.isNotEmpty() }
+                            ?: pollJson.optString("error").takeIf { it.isNotEmpty() && it != "null" }
+                            ?: pollJson.optString("message").takeIf { it.isNotEmpty() }
+                            ?: "视频生成失败"
+                        throw IllegalStateException(reason)
+                    }
+                    reportRunningStatus(taskClientId, "视频生成中 (${prog}%) · 查询 #$attempt")
+                }
+            }
+            if (finalVideoUrl.isNullOrEmpty()) {
+                throw IllegalStateException("视频生成等待超时（video_id=${videoId ?: "-"}），请稍后在控制台核对")
+            }
+            val elapsedSec = String.format("%.1fs", (System.currentTimeMillis() - startTs) / 1000.0)
+            TaskStore.put(
+                applicationContext,
+                taskClientId,
+                JSONObject().apply {
+                    put("status", "done")
+                    put("mediaType", "video")
+                    put("videoUrl", finalVideoUrl)
+                    put("videoId", videoId ?: "")
+                    put("elapsed", elapsedSec)
+                }
+            )
+            return
+        }
+
         val requestedCount = spec.optInt("requestedCount", bodyObj.optInt("n", 1)).coerceIn(1, 10)
         val allowedNArr = spec.optJSONArray("apiAllowedN")
         val allowedNList = mutableListOf<Int>()
@@ -495,10 +639,7 @@ class GenerationService : Service() {
 
         suspend fun runSingleChunk(chunkN: Int, chunkIndex: Int, totalChunks: Int): List<String> {
             val chunkBody = JSONObject(bodyObj.toString())
-            if (is65536) {
-                val inObj = chunkBody.optJSONObject("input") ?: JSONObject().also { chunkBody.put("input", it) }
-                if (chunkN > 1) inObj.put("n", chunkN) else inObj.remove("n")
-            } else {
+            if (!isAgnesImage) {
                 chunkBody.put("n", chunkN)
             }
 
@@ -541,12 +682,7 @@ class GenerationService : Service() {
                 val reqBuilder = Request.Builder().url(url).post(rb)
                 headers.keys().forEach { k ->
                     if (!useMultipart || !k.equals("Content-Type", ignoreCase = true)) {
-                        val hv = if (k.equals("Idempotency-Key", ignoreCase = true) && totalChunks > 1) {
-                            "${headers.getString(k)}_c$chunkIndex"
-                        } else {
-                            headers.getString(k)
-                        }
-                        reqBuilder.addHeader(k, hv)
+                        reqBuilder.addHeader(k, headers.getString(k))
                     }
                 }
                 return executeWithRetry(reqBuilder)
@@ -555,28 +691,26 @@ class GenerationService : Service() {
             var ok = false
             var code = 0
             var text = ""
-            if (is65536) {
+            if (isAgnesImage) {
+                // Agnes Image 2.5 Flash: POST /v1/images/generations, extra_body.response_format="url", extra_body.image=[...]
                 val payload = JSONObject(chunkBody.toString())
-                val inputObj = payload.optJSONObject("input") ?: JSONObject().also { payload.put("input", it) }
-                if (resolvedFiles.size == 1) {
-                    inputObj.put("image", resolvedFiles[0].dataUrl)
-                } else if (resolvedFiles.size > 1) {
+                payload.remove("response_format")
+                payload.remove("tags")
+                payload.remove("n")
+                val extra = payload.optJSONObject("extra_body") ?: JSONObject().also { payload.put("extra_body", it) }
+                if (!extra.has("response_format")) extra.put("response_format", "url")
+                if (resolvedFiles.isNotEmpty()) {
                     val arr = JSONArray()
                     resolvedFiles.forEach { arr.put(it.dataUrl) }
-                    inputObj.put("image_urls", arr)
+                    extra.put("image", arr)
                 }
                 val rb = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
                 val reqBuilder = Request.Builder().url(url).post(rb)
                 headers.keys().forEach { k ->
-                    val hv = if (k.equals("Idempotency-Key", ignoreCase = true) && totalChunks > 1) {
-                        "${headers.getString(k)}_c$chunkIndex"
-                    } else {
-                        headers.getString(k)
-                    }
-                    reqBuilder.addHeader(k, hv)
+                    reqBuilder.addHeader(k, headers.getString(k))
                 }
-                val r65 = executeWithRetry(reqBuilder, hasIdempotencyKey = true)
-                ok = r65.first; code = r65.second; text = r65.third
+                val rAg = executeWithRetry(reqBuilder, hasIdempotencyKey = false)
+                ok = rAg.first; code = rAg.second; text = rAg.third
             } else if (resolvedFiles.isEmpty()) {
                 val r = executeChunkPost("json_plain")
                 ok = r.first; code = r.second; text = r.third
@@ -626,11 +760,11 @@ class GenerationService : Service() {
                 ?: postJson.optString("id").takeIf { it.isNotEmpty() }
                 ?: postJson.optJSONObject("data")?.optString("task_id")?.takeIf { it.isNotEmpty() }
 
-            if (chunkImages.isEmpty() && !taskId.isNullOrEmpty()) {
+            if (chunkImages.isEmpty() && !taskId.isNullOrEmpty() && !isAgnesImage) {
                 val cleanBase = base.trimEnd('/').removeSuffix("/v1")
                 val encodedId = URLEncoder.encode(taskId, "UTF-8").replace("+", "%20")
-                val pollUrl = if (is65536) "$cleanBase/v1/tasks/$encodedId" else "$cleanBase/v1/images/tasks/$encodedId"
-                val baseDelayMs = if (is65536) 2000L else 2500L
+                val pollUrl = "$cleanBase/v1/images/tasks/$encodedId"
+                val baseDelayMs = 2500L
                 var currentDelayMs = baseDelayMs
                 for (attempt in 1..150) {
                     if (totalChunks == 1) {
@@ -642,11 +776,8 @@ class GenerationService : Service() {
                         .url(pollUrl)
                         .get()
                         .addHeader("Authorization", headers.optString("Authorization", ""))
-                    if (!is65536) {
-                        getBuilder
-                            .addHeader("x-studio-channel-group", headers.optString("x-studio-channel-group", "default"))
-                            .addHeader("x-studio-request-model", modelId)
-                    }
+                        .addHeader("x-studio-channel-group", headers.optString("x-studio-channel-group", "default"))
+                        .addHeader("x-studio-request-model", modelId)
 
                     val pollRes: Pair<Int, JSONObject> = try {
                         client.newCall(getBuilder.build()).execute().use { r ->
@@ -681,11 +812,7 @@ class GenerationService : Service() {
                         break
                     }
                     if (st == "FAILURE" || st == "FAILED" || st == "CANCELED" || st == "CANCELLED" || st == "ERROR") {
-                        val errCode = pollJson.optString("error_code").takeIf { it.isNotEmpty() }
-                        val errMsg = pollJson.optString("error_message").takeIf { it.isNotEmpty() }
-                        val combined65536 = listOfNotNull(errCode, errMsg).joinToString("：").takeIf { it.isNotEmpty() }
-                        val reason = combined65536
-                            ?: pollJson.optString("fail_reason").takeIf { it.isNotEmpty() }
+                        val reason = pollJson.optString("fail_reason").takeIf { it.isNotEmpty() }
                             ?: pollJson.optJSONObject("error")?.optString("message")?.takeIf { it.isNotEmpty() }
                             ?: pollJson.optString("message").takeIf { it.isNotEmpty() }
                             ?: "任务执行失败"
