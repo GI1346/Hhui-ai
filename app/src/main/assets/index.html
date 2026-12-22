@@ -1149,13 +1149,43 @@
       background: #09090B;
     }
     .sel-stage img {
-      max-width: 100%;
-      max-height: 100%;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
+      position: absolute;
+      left: 0;
+      top: 0;
+      max-width: none;
+      max-height: none;
+      object-fit: fill;
       pointer-events: none;
       display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .sel-zoom-badge {
+      min-width: 52px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .sel-zoom-badge.zoomed {
+      background: rgba(109, 93, 246, 0.38);
+      border-color: rgba(167, 139, 250, 0.72);
+    }
+    .lb-btn-sec.lb-btn-highlight {
+      background: linear-gradient(135deg, #6D5DF6 0%, #8B5CF6 60%, #F97316 100%);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(109, 93, 246, 0.38);
     }
     .sel-box {
       position: absolute;
@@ -1763,6 +1793,24 @@
       gap: 8px;
       overflow-x: auto;
       padding: 2px 0;
+    }
+    .wb-prompt-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: -2px;
+    }
+    .wb-prompt-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .wb-preset-toggle {
+      height: 28px;
+      padding: 0 11px;
+      font-size: 11.5px;
+      font-weight: 600;
     }
     .wb-prompt {
       width: 100%;
@@ -3536,6 +3584,12 @@
           </div>
           <div id="wbRefsRow" class="wb-refs-row"></div>
           <input id="wbExtraRefInput" type="file" accept="image/*" multiple class="hidden" />
+          <div class="wb-prompt-bar">
+            <span class="wb-prompt-label">重绘提示词</span>
+            <button id="btnWbTogglePresets" type="button" class="preset-toggle-btn wb-preset-toggle" title="内置提示词库">
+              <span>✦ 提示词</span>
+            </button>
+          </div>
           <textarea id="wbPromptInput" class="wb-prompt" placeholder="描述想修改的细节（如：把外套换成米白色针织开衫，保持自然光影）..."></textarea>
           <div class="wb-btn-row">
             <button id="btnWbToggleParams" type="button" class="wb-sec-btn" style="flex:0.78;">模型参数</button>
@@ -3773,7 +3827,7 @@
         <!-- Built-in Prompt Presets Drawer (Chat Image Gen only) -->
         <div id="presetDrawer" class="preset-drawer">
           <div class="preset-drawer-head">
-            <span class="preset-drawer-title">✦ 内置提示词（2）</span>
+            <span id="presetDrawerTitle" class="preset-drawer-title">✦ 内置提示词（3）</span>
             <button id="btnClosePresetDrawer" type="button" class="mini-btn" style="padding:3px 10px;color:var(--accent);border-color:rgba(109, 93, 246, 0.35);font-weight:600;">收起 ▼</button>
           </div>
           <div id="presetList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -3981,9 +4035,9 @@
           </button>
           <div>
             <div class="sel-head-title">局部重绘 · 框选区域</div>
-            <div id="selSizeReadout" class="sel-head-sub">拖动选区或四角缩放</div>
+            <div id="selSizeReadout" class="sel-head-sub">双指缩放画面 · 拖动选区或四角</div>
           </div>
-          <div style="width:36px;"></div>
+          <button id="selZoomBadge" class="sel-zoom-badge" type="button" title="点击复位 100%">100%</button>
         </div>
         <div id="selStage" class="sel-stage">
           <img id="selImage" src="" alt="待框选原图" />
@@ -6270,12 +6324,32 @@
 
 负向提示词：
 五官崩坏，面部扭曲，肢体畸形，多指少指，角色长相变化，服装不一样，画风割裂，背景杂乱，文字，水印，logo，分格错乱，人物大小不一致，取景范围不一致，第 3 格出现清晰五官，第 1 格脸部模糊，第 4 格出现正脸，构图偏移，比例错乱`
+        },
+        {
+          id: 'head_swap',
+          title: '头部替换',
+          tag: '局部替换',
+          content: `仅进行局部头部替换
+
+1. 将图一中的头部替换为图二中的头部。
+
+2. 新头部必须严格还原图二的全部头部特征，包括脸型、五官、发型、肤色、光影等。
+
+3. 严格保持图二头部自身的原始比例，不得为了匹配图一原头部的大小而缩放、拉伸、压缩或改变比例，也不得自行调整头部结构。
+
+4. 仅眼神跟随图一，包括视线方向和眼神状态；除此之外的头部特征仍以图二为准。
+
+5. 禁止重新生成或重构头部，禁止改动图二原有的头部特征。
+
+6. 除头部替换区域外，其余内容必须与图一完全一致，像素级保持不变，包括背景、构图、画面尺寸、色彩、光影和细节，不得重绘其他区域。`
         }
       ];
       const presetExpandedMap = {};
       let presetDrawerOpen = false;
 
       function renderBuiltinPrompts() {
+        const titleEl = document.getElementById('presetDrawerTitle');
+        if (titleEl) titleEl.textContent = `✦ 内置提示词（${BUILTIN_IMAGE_PROMPTS.length}）`;
         const listEl = document.getElementById('presetList');
         if (!listEl) return;
         listEl.innerHTML = BUILTIN_IMAGE_PROMPTS.map(item => {
@@ -6309,8 +6383,10 @@
         if (next && state.paramsOpen) toggleParamsDrawer(false);
         const drawer = document.getElementById('presetDrawer');
         const btn = document.getElementById('btnTogglePresets');
+        const wbBtn = document.getElementById('btnWbTogglePresets');
         if (drawer) drawer.classList.toggle('open', next);
         if (btn) btn.classList.toggle('active', next);
+        if (wbBtn) wbBtn.classList.toggle('active', next);
         if (next) renderBuiltinPrompts();
       }
 
@@ -6427,12 +6503,66 @@
         return bestId;
       }
 
+      const selView = {
+        scale: 1,
+        tx: 0,
+        ty: 0,
+        pointers: new Map(),
+        pinch: null,
+        pan: null
+      };
+
+      function clampSelView(stRect) {
+        selView.scale = Math.max(1, Math.min(6, selView.scale || 1));
+        if (selView.scale <= 1.001 || !stRect || !(stRect.width > 0 && stRect.height > 0)) {
+          selView.scale = 1;
+          selView.tx = 0;
+          selView.ty = 0;
+          return;
+        }
+        const baseDisp = fitInsideBox(stRect.width, stRect.height, selState.imgW || 1, selState.imgH || 1);
+        const sw = baseDisp.w * selView.scale;
+        const sh = baseDisp.h * selView.scale;
+        const maxTx = Math.max(0, (sw - stRect.width) / 2 + stRect.width * 0.14);
+        const maxTy = Math.max(0, (sh - stRect.height) / 2 + stRect.height * 0.14);
+        selView.tx = Math.max(-maxTx, Math.min(maxTx, selView.tx));
+        selView.ty = Math.max(-maxTy, Math.min(maxTy, selView.ty));
+      }
+
+      function getSelDisplayRect(stRect) {
+        const baseDisp = fitInsideBox(stRect.width, stRect.height, selState.imgW, selState.imgH);
+        const sw = baseDisp.w * selView.scale;
+        const sh = baseDisp.h * selView.scale;
+        return {
+          x: (stRect.width - sw) / 2 + selView.tx,
+          y: (stRect.height - sh) / 2 + selView.ty,
+          w: sw,
+          h: sh
+        };
+      }
+
+      function resetSelView() {
+        selView.scale = 1;
+        selView.tx = 0;
+        selView.ty = 0;
+        selView.pinch = null;
+        selView.pan = null;
+      }
+
       function renderSelectionBox() {
         const stage = document.getElementById('selStage');
+        const imgEl = document.getElementById('selImage');
         const boxEl = document.getElementById('selBox');
         const stRect = stage.getBoundingClientRect();
         if (!(stRect.width > 0 && stRect.height > 0 && selState.imgW > 0 && selState.imgH > 0)) return;
-        const disp = fitInsideBox(stRect.width, stRect.height, selState.imgW, selState.imgH);
+        clampSelView(stRect);
+        const disp = getSelDisplayRect(stRect);
+        if (imgEl) {
+          imgEl.style.left = disp.x + 'px';
+          imgEl.style.top = disp.y + 'px';
+          imgEl.style.width = disp.w + 'px';
+          imgEl.style.height = disp.h + 'px';
+        }
         const sx = disp.w / selState.imgW;
         const sy = disp.h / selState.imgH;
         const r = selState.rect;
@@ -6447,6 +6577,12 @@
           padEl.style.top = (disp.y + pad.y * sy) + 'px';
           padEl.style.width = (pad.w * sx) + 'px';
           padEl.style.height = (pad.h * sy) + 'px';
+        }
+        const zoomBadge = document.getElementById('selZoomBadge');
+        if (zoomBadge) {
+          const pct = Math.round(selView.scale * 100);
+          zoomBadge.textContent = pct + '%';
+          zoomBadge.classList.toggle('zoomed', selView.scale > 1.02);
         }
         document.getElementById('selSizeReadout').textContent =
           `选区 ${r.w}×${r.h} · 外扩 ${pad.w}×${pad.h}`;
@@ -6543,7 +6679,7 @@
           const presetToggleBtn = document.getElementById('btnTogglePresets');
           if (presetToggleBtn) presetToggleBtn.classList.toggle('hidden', !isChat);
         }
-        if (!isChat && presetDrawerOpen) togglePresetDrawer(false);
+        if (presetDrawerOpen) togglePresetDrawer(false);
         if ((isChat || isTalk) && state.paramsOpen) toggleParamsDrawer(false);
         renderTopbar();
         renderSessionList();
@@ -6713,12 +6849,13 @@
         }
       }
 
-      function openSelectionModalFromWorkbench() {
+      function openSelectionModalFromWorkbench(initialView) {
         if (!wbState.baseUrl) return;
         selState.sourcePath = wbState.basePath;
         selState.sourceUrl = wbState.baseUrl;
         selState.imgW = wbState.baseW;
         selState.imgH = wbState.baseH;
+        resetSelView();
         const initW = Math.max(32, Math.round(selState.imgW * 0.5));
         const initH = Math.max(32, Math.round(selState.imgH * 0.5));
         selState.rect = clampSelRect({
@@ -6734,7 +6871,37 @@
         });
         document.getElementById('selImage').src = selState.sourceUrl;
         document.getElementById('selectionModal').classList.add('open');
-        requestAnimationFrame(() => renderSelectionBox());
+        requestAnimationFrame(() => {
+          if (initialView && initialView.scale && initialView.scale > 1.05) {
+            const stRect = document.getElementById('selStage').getBoundingClientRect();
+            if (stRect.width > 0 && stRect.height > 0) {
+              selView.scale = Math.max(1, Math.min(6, initialView.scale));
+              const ratioW = initialView.lbW > 0 ? (stRect.width / initialView.lbW) : 1;
+              const ratioH = initialView.lbH > 0 ? (stRect.height / initialView.lbH) : 1;
+              selView.tx = (initialView.tx || 0) * ratioW;
+              selView.ty = (initialView.ty || 0) * ratioH;
+              clampSelView(stRect);
+              const disp = getSelDisplayRect(stRect);
+              const sx = disp.w / selState.imgW;
+              const sy = disp.h / selState.imgH;
+              const visL = Math.max(0, Math.min(selState.imgW, (0 - disp.x) / sx));
+              const visR = Math.max(0, Math.min(selState.imgW, (stRect.width - disp.x) / sx));
+              const visT = Math.max(0, Math.min(selState.imgH, (0 - disp.y) / sy));
+              const visB = Math.max(0, Math.min(selState.imgH, (stRect.height - disp.y) / sy));
+              const vw = Math.max(48, visR - visL);
+              const vh = Math.max(48, visB - visT);
+              const boxW = Math.max(32, Math.round(vw * 0.56));
+              const boxH = Math.max(32, Math.round(vh * 0.56));
+              selState.rect = clampSelRect({
+                x: Math.round(visL + (vw - boxW) / 2),
+                y: Math.round(visT + (vh - boxH) / 2),
+                w: boxW,
+                h: boxH
+              }, selState.imgW, selState.imgH);
+            }
+          }
+          renderSelectionBox();
+        });
       }
 
       async function sendWorkbenchEdit() {
@@ -6928,6 +7095,8 @@
         document.getElementById('btnToggleParams').addEventListener('click', () => toggleParamsDrawer());
         const btnTogglePresetsEl = document.getElementById('btnTogglePresets');
         if (btnTogglePresetsEl) btnTogglePresetsEl.addEventListener('click', () => togglePresetDrawer());
+        const btnWbTogglePresetsEl = document.getElementById('btnWbTogglePresets');
+        if (btnWbTogglePresetsEl) btnWbTogglePresetsEl.addEventListener('click', () => togglePresetDrawer());
         const btnClosePresetDrawerEl = document.getElementById('btnClosePresetDrawer');
         if (btnClosePresetDrawerEl) btnClosePresetDrawerEl.addEventListener('click', () => togglePresetDrawer(false));
         const presetListEl = document.getElementById('presetList');
@@ -6966,15 +7135,26 @@
             if (reuseBtn) {
               const item = BUILTIN_IMAGE_PROMPTS.find(x => x.id === reuseBtn.dataset.presetReuse);
               if (item) {
-                const pi = document.getElementById('promptInput');
-                if (pi) {
-                  pi.value = item.content;
-                  pi.style.height = 'auto';
-                  pi.style.height = Math.min(130, pi.scrollHeight) + 'px';
-                  pi.focus();
+                if (wbState.activeMode === 'inpaint') {
+                  const wbPi = document.getElementById('wbPromptInput');
+                  if (wbPi) {
+                    wbPi.value = item.content;
+                    wbPi.focus();
+                    wbPi.dispatchEvent(new Event('input', { bubbles: true }));
+                  }
+                  togglePresetDrawer(false);
+                  showToast(`已复用「${item.title}」到局部重绘输入框`);
+                } else {
+                  const pi = document.getElementById('promptInput');
+                  if (pi) {
+                    pi.value = item.content;
+                    pi.style.height = 'auto';
+                    pi.style.height = Math.min(130, pi.scrollHeight) + 'px';
+                    pi.focus();
+                  }
+                  togglePresetDrawer(false);
+                  showToast(`已复用「${item.title}」到输入框`);
                 }
-                togglePresetDrawer(false);
-                showToast(`已复用「${item.title}」到输入框`);
               }
             }
           });
@@ -7663,7 +7843,7 @@
           lbView.closedAt = Date.now();
           document.getElementById('lightboxModal').classList.remove('open');
         }
-        function openLightbox(url, title, savePrefix, ratioLabel) {
+        function openLightbox(url, title, savePrefix, ratioLabel, opts) {
           if (!url) return;
           if (lbView.closedAt && Date.now() - lbView.closedAt < 350) return;
           clearLbSingleTap();
@@ -7671,6 +7851,21 @@
           state.lightboxUrl = url;
           lbView.savePrefix = savePrefix || state.modelId || 'hhui_ai';
           lbView.ratioLabel = ratioLabel || '';
+          lbView.context = (opts && opts.context) ? opts.context : 'default';
+          const actBtn = document.getElementById('btnLightboxInpaint');
+          if (actBtn) {
+            actBtn.classList.remove('lb-btn-highlight');
+            if (lbView.context === 'wb_base') {
+              actBtn.textContent = '框选区域';
+              actBtn.classList.add('lb-btn-highlight');
+            } else if (lbView.context === 'wb_crop') {
+              const cnt = Array.isArray(wbState.brushStrokes) ? wbState.brushStrokes.length : 0;
+              actBtn.textContent = cnt > 0 ? `标注画笔 (${cnt})` : '标注画笔';
+              actBtn.classList.add('lb-btn-highlight');
+            } else {
+              actBtn.textContent = '局部重绘';
+            }
+          }
           document.getElementById('lightboxTitle').textContent = title || '图片预览';
           lbImgEl.src = url;
           resetLightboxTransform(false);
@@ -7882,8 +8077,22 @@
         document.getElementById('btnLightboxInpaint').addEventListener('click', () => {
           if (!state.lightboxUrl) return;
           const url = state.lightboxUrl;
-          document.getElementById('lightboxModal').classList.remove('open');
-          openSelectionModal(url);
+          const ctx = lbView.context || 'default';
+          const inheritedView = {
+            scale: lbView.scale || 1,
+            tx: lbView.tx || 0,
+            ty: lbView.ty || 0,
+            lbW: lbStageEl ? lbStageEl.clientWidth : 0,
+            lbH: lbStageEl ? lbStageEl.clientHeight : 0
+          };
+          closeLightbox();
+          if (ctx === 'wb_base') {
+            openSelectionModalFromWorkbench(inheritedView);
+          } else if (ctx === 'wb_crop') {
+            openWorkbenchBrushModal();
+          } else {
+            openSelectionModal(url);
+          }
         });
 
         // Hold-to-compare original image
@@ -7945,27 +8154,95 @@
         });
 
         const selStage = document.getElementById('selStage');
-        selStage.addEventListener('pointerdown', e => {
-          const handleEl = e.target.closest('[data-handle]');
-          const boxEl = e.target.closest('#selBox');
-          if (!handleEl && !boxEl) return;
-          e.preventDefault();
-          const stRect = selStage.getBoundingClientRect();
-          const disp = fitInsideBox(stRect.width, stRect.height, selState.imgW, selState.imgH);
-          selState.drag = {
-            mode: handleEl ? handleEl.dataset.handle : 'move',
-            startX: e.clientX,
-            startY: e.clientY,
-            base: { ...selState.rect },
-            disp,
+        const selZoomBadgeBtn = document.getElementById('selZoomBadge');
+        if (selZoomBadgeBtn) {
+          selZoomBadgeBtn.addEventListener('click', () => {
+            resetSelView();
+            renderSelectionBox();
+          });
+        }
+
+        function startSelPinch(stRect) {
+          const pts = Array.from(selView.pointers.values());
+          if (pts.length < 2) return;
+          const p0 = pts[0], p1 = pts[1];
+          const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+          const midX = (p0.x + p1.x) / 2 - stRect.left - stRect.width / 2;
+          const midY = (p0.y + p1.y) / 2 - stRect.top - stRect.height / 2;
+          selState.drag = null;
+          selView.pan = null;
+          selView.pinch = {
+            dist,
+            startScale: selView.scale,
+            startTx: selView.tx,
+            startTy: selView.ty,
+            anchorX: (midX - selView.tx) / selView.scale,
+            anchorY: (midY - selView.ty) / selView.scale,
             stRect
           };
+        }
+
+        selStage.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          selView.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
           try { selStage.setPointerCapture(e.pointerId); } catch (_) {}
+          const stRect = selStage.getBoundingClientRect();
+          if (selView.pointers.size >= 2) {
+            startSelPinch(stRect);
+            return;
+          }
+          const handleEl = e.target.closest('[data-handle]');
+          const boxEl = e.target.closest('#selBox');
+          if (handleEl || boxEl) {
+            const disp = getSelDisplayRect(stRect);
+            selState.drag = {
+              mode: handleEl ? handleEl.dataset.handle : 'move',
+              pointerId: e.pointerId,
+              startX: e.clientX,
+              startY: e.clientY,
+              base: { ...selState.rect },
+              disp,
+              stRect
+            };
+          } else if (selView.scale > 1.01) {
+            selView.pan = {
+              pointerId: e.pointerId,
+              startX: e.clientX,
+              startY: e.clientY,
+              startTx: selView.tx,
+              startTy: selView.ty
+            };
+          }
         });
 
         selStage.addEventListener('pointermove', e => {
+          if (selView.pointers.has(e.pointerId)) {
+            selView.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          }
+          if (selView.pinch && selView.pointers.size >= 2) {
+            e.preventDefault();
+            const pts = Array.from(selView.pointers.values());
+            const p0 = pts[0], p1 = pts[1];
+            const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+            const stRect = selStage.getBoundingClientRect();
+            const midX = (p0.x + p1.x) / 2 - stRect.left - stRect.width / 2;
+            const midY = (p0.y + p1.y) / 2 - stRect.top - stRect.height / 2;
+            const nextScale = Math.max(1, Math.min(6, selView.pinch.startScale * (dist / selView.pinch.dist)));
+            selView.scale = nextScale;
+            selView.tx = midX - selView.pinch.anchorX * nextScale;
+            selView.ty = midY - selView.pinch.anchorY * nextScale;
+            renderSelectionBox();
+            return;
+          }
+          if (selView.pan && selView.pan.pointerId === e.pointerId) {
+            e.preventDefault();
+            selView.tx = selView.pan.startTx + (e.clientX - selView.pan.startX);
+            selView.ty = selView.pan.startTy + (e.clientY - selView.pan.startY);
+            renderSelectionBox();
+            return;
+          }
           const d = selState.drag;
-          if (!d) return;
+          if (!d || d.pointerId !== e.pointerId) return;
           e.preventDefault();
           const scaleX = selState.imgW / Math.max(1, d.disp.w);
           const scaleY = selState.imgH / Math.max(1, d.disp.h);
@@ -7982,9 +8259,7 @@
             const px = (e.clientX - d.stRect.left - d.disp.x) * scaleX;
             const py = (e.clientY - d.stRect.top - d.disp.y) * scaleY;
             const west = d.mode.includes('w');
-            const east = d.mode.includes('e');
             const north = d.mode.includes('n');
-            const south = d.mode.includes('s');
             const anchorX = west ? (d.base.x + d.base.w) : d.base.x;
             const anchorY = north ? (d.base.y + d.base.h) : d.base.y;
             let w = Math.max(32, Math.abs(px - anchorX));
@@ -8005,8 +8280,28 @@
           renderSelectionBox();
         });
 
-        selStage.addEventListener('pointerup', () => { selState.drag = null; });
-        selStage.addEventListener('pointercancel', () => { selState.drag = null; });
+        function releaseSelPointer(e) {
+          selView.pointers.delete(e.pointerId);
+          if (selView.pointers.size < 2) selView.pinch = null;
+          if (selView.pan && selView.pan.pointerId === e.pointerId) selView.pan = null;
+          if (selState.drag && selState.drag.pointerId === e.pointerId) selState.drag = null;
+        }
+        selStage.addEventListener('pointerup', releaseSelPointer);
+        selStage.addEventListener('pointercancel', releaseSelPointer);
+        selStage.addEventListener('wheel', e => {
+          e.preventDefault();
+          const stRect = selStage.getBoundingClientRect();
+          if (!(stRect.width > 0 && stRect.height > 0)) return;
+          const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+          const nextScale = Math.max(1, Math.min(6, selView.scale * factor));
+          const cx = e.clientX - stRect.left - stRect.width / 2;
+          const cy = e.clientY - stRect.top - stRect.height / 2;
+          const ratio = nextScale / selView.scale;
+          selView.scale = nextScale;
+          selView.tx = cx - (cx - selView.tx) * ratio;
+          selView.ty = cy - (cy - selView.ty) * ratio;
+          renderSelectionBox();
+        }, { passive: false });
         window.addEventListener('resize', () => {
           if (document.getElementById('selectionModal').classList.contains('open')) renderSelectionBox();
         });
@@ -8082,15 +8377,15 @@
         document.getElementById('btnWbSendEdit').addEventListener('click', sendWorkbenchEdit);
 
         document.getElementById('wbBaseBox').addEventListener('click', () => {
-          if (wbState.baseUrl) openLightbox(wbState.baseUrl, '完整底图', 'base_image');
+          if (wbState.baseUrl) openLightbox(wbState.baseUrl, '完整底图', 'base_image', '', { context: 'wb_base' });
         });
         document.getElementById('wbCropBox').addEventListener('click', () => {
           if (wbState.cropDataUrl) {
             const viewUrl = wbState.annotatedCropDataUrl || wbState.cropDataUrl;
             const title = wbState.annotatedCropDataUrl ? '1.2× 裁剪选区图（已标注）' : '1.2× 裁剪选区图';
-            openLightbox(viewUrl, title, 'crop_selection');
+            openLightbox(viewUrl, title, 'crop_selection', '', { context: 'wb_crop' });
           } else if (wbState.baseUrl) {
-            openWorkbenchCrop();
+            openSelectionModalFromWorkbench();
           }
         });
 
