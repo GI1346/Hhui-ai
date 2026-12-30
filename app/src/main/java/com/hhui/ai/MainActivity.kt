@@ -6,7 +6,10 @@ import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -30,6 +33,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -66,6 +71,39 @@ class MainActivity : AppCompatActivity() {
         filePathCallback = null
     }
 
+    private var pendingBasePickReqId: String? = null
+    private lateinit var nativeBridge: HhuiNativeBridge
+
+    private val workbenchBasePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val reqId = pendingBasePickReqId
+        pendingBasePickReqId = null
+        if (reqId.isNullOrEmpty()) return@registerForActivityResult
+        val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
+        if (uri == null) {
+            nativeBridge.deliverBasePickCancelled(reqId)
+            return@registerForActivityResult
+        }
+        nativeBridge.importWorkbenchBaseFromUri(reqId, uri)
+    }
+
+    fun launchWorkbenchBasePicker(reqId: String) {
+        runOnUiThread {
+            pendingBasePickReqId = reqId
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+            }
+            try {
+                workbenchBasePickerLauncher.launch(Intent.createChooser(intent, "选择局部重绘底图"))
+            } catch (t: Throwable) {
+                pendingBasePickReqId = null
+                nativeBridge.deliverBasePickError(reqId, t.message ?: "无法打开系统相册")
+            }
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,7 +138,10 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
             }
-            addJavascriptInterface(HhuiNativeBridge(this@MainActivity, this, scope), "HhuiNative")
+            nativeBridge = HhuiNativeBridge(this@MainActivity, this, scope) { reqId ->
+                launchWorkbenchBasePicker(reqId)
+            }
+            addJavascriptInterface(nativeBridge, "HhuiNative")
         }
 
         val container = FrameLayout(this).apply {
@@ -173,7 +214,8 @@ class MainActivity : AppCompatActivity() {
 class HhuiNativeBridge(
     private val context: Context,
     private val webView: WebView,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val onPickWorkbenchBase: (String) -> Unit
 ) {
     private val client = OkHttpClient.Builder()
         .protocols(listOf(Protocol.HTTP_1_1))
@@ -184,6 +226,8 @@ class HhuiNativeBridge(
         .retryOnConnectionFailure(true)
         .build()
 
+
+    private val pendingBaseJobs = ConcurrentHashMap<String, Deferred<Unit>>()
 
     private val prefs by lazy {
         context.getSharedPreferences("hhui_ai_prefs", Context.MODE_PRIVATE)
@@ -472,6 +516,240 @@ class HhuiNativeBridge(
         return File(context.applicationContext.filesDir, "fusion_assets").apply { mkdirs() }
     }
 
+    private suspend fun awaitPendingBase(path: String) {
+        val clean = if (path.startsWith("file://")) (Uri.parse(path).path ?: path) else path
+        pendingBaseJobs[clean]?.await()
+    }
+
+    private fun buildExifMatrix(orientation: Int): Matrix {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.postRotate(90f); matrix.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.postRotate(270f); matrix.postScale(-1f, 1f) }
+        }
+        return matrix
+    }
+
+    private fun isSwappedOrientation(orientation: Int): Boolean {
+        return orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
+            orientation == ExifInterface.ORIENTATION_ROTATE_270 ||
+            orientation == ExifInterface.ORIENTATION_TRANSPOSE ||
+            orientation == ExifInterface.ORIENTATION_TRANSVERSE
+    }
+
+    private fun createOrientedPreview(
+        sourceFile: File,
+        rawW: Int,
+        rawH: Int,
+        orientation: Int,
+        maxPreviewEdge: Int = 1600
+    ): String {
+        val maxEdge = maxOf(rawW, rawH)
+        val needsRot = orientation != ExifInterface.ORIENTATION_NORMAL &&
+            orientation != ExifInterface.ORIENTATION_UNDEFINED
+        if (maxEdge <= maxPreviewEdge && !needsRot) {
+            return Uri.fromFile(sourceFile).toString()
+        }
+        return try {
+            var sample = 1
+            while (maxEdge / (sample * 2) >= maxPreviewEdge) sample *= 2
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            val decoded = BitmapFactory.decodeFile(sourceFile.absolutePath, opts)
+                ?: return Uri.fromFile(sourceFile).toString()
+            var outBmp: Bitmap? = null
+            try {
+                val matrix = buildExifMatrix(orientation)
+                val curMax = maxOf(decoded.width, decoded.height)
+                if (curMax > maxPreviewEdge) {
+                    val scale = maxPreviewEdge.toFloat() / curMax.toFloat()
+                    matrix.postScale(scale, scale)
+                }
+                val finalBmp = if (!matrix.isIdentity) {
+                    outBmp = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+                    outBmp
+                } else {
+                    decoded
+                }
+                val previewFile = File(fusionDir(), "prev_${System.currentTimeMillis()}_${sourceFile.nameWithoutExtension}.jpg")
+                FileOutputStream(previewFile).use { fos ->
+                    finalBmp.compress(Bitmap.CompressFormat.JPEG, 82, fos)
+                }
+                if (previewFile.exists() && previewFile.length() > 0L) {
+                    Uri.fromFile(previewFile).toString()
+                } else {
+                    Uri.fromFile(sourceFile).toString()
+                }
+            } finally {
+                if (outBmp != null && outBmp !== decoded) outBmp.recycle()
+                decoded.recycle()
+            }
+        } catch (_: Throwable) {
+            Uri.fromFile(sourceFile).toString()
+        }
+    }
+
+    private fun finalizeBaseImageFile(rawFile: File, maxSafeEdge: Int = 6000): JSONObject {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(rawFile.absolutePath, boundsOpts)
+        val rawW = boundsOpts.outWidth
+        val rawH = boundsOpts.outHeight
+        if (rawW <= 0 || rawH <= 0) {
+            throw IllegalStateException("无法解析原图尺寸，请确认图片格式有效")
+        }
+
+        val orientation = try {
+            ExifInterface(rawFile.absolutePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } catch (_: Throwable) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val needsTransform = orientation != ExifInterface.ORIENTATION_NORMAL &&
+            orientation != ExifInterface.ORIENTATION_UNDEFINED
+        val maxRawEdge = maxOf(rawW, rawH)
+        val needsCap = maxRawEdge > maxSafeEdge
+
+        // 1. 立即一步生成 1600px 轻量预览图（~0.15s），不阻塞进入裁剪界面
+        val previewUrl = createOrientedPreview(rawFile, rawW, rawH, orientation, 1600)
+
+        val orientedW = if (isSwappedOrientation(orientation)) rawH else rawW
+        val orientedH = if (isSwappedOrientation(orientation)) rawW else rawH
+        val finalW: Int
+        val finalH: Int
+        if (needsCap) {
+            val scale = maxSafeEdge.toFloat() / maxOf(orientedW, orientedH).toFloat()
+            finalW = maxOf(1, Math.round(orientedW * scale))
+            finalH = maxOf(1, Math.round(orientedH * scale))
+        } else {
+            finalW = orientedW
+            finalH = orientedH
+        }
+
+        if (!needsCap) {
+            return JSONObject().apply {
+                put("ok", true)
+                put("sourcePath", rawFile.absolutePath)
+                put("sourceUrl", Uri.fromFile(rawFile).toString())
+                put("previewUrl", previewUrl)
+                put("width", finalW)
+                put("height", finalH)
+                put("downscaled", false)
+            }
+        }
+
+        // 2. EXIF 旋转 / 6000px 限顶在后台协程静默跑完（100% 无损 PNG 落盘），用户框选期间即已完成
+        val normFile = File(fusionDir(), "src_${System.currentTimeMillis()}_norm.png")
+        val targetPath = normFile.absolutePath
+        val job: Deferred<Unit> = scope.async(Dispatchers.IO) {
+            var decoded: Bitmap? = null
+            var transformed: Bitmap? = null
+            val tmpOut = File(fusionDir(), "${normFile.name}.tmp")
+            try {
+                var sample = 1
+                while (maxRawEdge / (sample * 2) >= maxSafeEdge) sample *= 2
+                val decOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                decoded = BitmapFactory.decodeFile(rawFile.absolutePath, decOpts)
+                    ?: throw IllegalStateException("图片过大或格式不支持，解码失败")
+                val matrix = buildExifMatrix(orientation)
+                val curMax = maxOf(decoded.width, decoded.height)
+                if (curMax > maxSafeEdge) {
+                    val scale = maxSafeEdge.toFloat() / curMax.toFloat()
+                    matrix.postScale(scale, scale)
+                }
+                val outBmp = if (!matrix.isIdentity) {
+                    transformed = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+                    transformed
+                } else {
+                    decoded
+                }
+                FileOutputStream(tmpOut).use { fos ->
+                    if (!outBmp.compress(Bitmap.CompressFormat.PNG, 100, fos)) {
+                        throw IllegalStateException("原图无损规范化写入失败")
+                    }
+                }
+                if (!tmpOut.renameTo(normFile)) {
+                    tmpOut.copyTo(normFile, overwrite = true)
+                    runCatching { tmpOut.delete() }
+                }
+                runCatching { rawFile.delete() }
+                Unit
+            } catch (t: Throwable) {
+                runCatching { tmpOut.delete() }
+                throw t
+            } finally {
+                if (transformed != null && transformed !== decoded) transformed.recycle()
+                decoded?.recycle()
+                pendingBaseJobs.remove(targetPath)
+            }
+        }
+        pendingBaseJobs[targetPath] = job
+
+        return JSONObject().apply {
+            put("ok", true)
+            put("sourcePath", targetPath)
+            put("sourceUrl", Uri.fromFile(normFile).toString())
+            put("previewUrl", previewUrl)
+            put("width", finalW)
+            put("height", finalH)
+            put("downscaled", needsCap)
+        }
+    }
+
+    @JavascriptInterface
+    fun pickWorkbenchBaseImage(reqId: String, unusedArg: String) {
+        onPickWorkbenchBase(reqId)
+    }
+
+    fun deliverBasePickCancelled(reqId: String) {
+        deliverCallback(reqId, JSONObject().put("ok", false).put("cancelled", true).put("error", "cancelled").toString())
+    }
+
+    fun deliverBasePickError(reqId: String, err: String) {
+        deliverCallback(reqId, JSONObject().put("ok", false).put("error", err).toString())
+    }
+
+    fun importWorkbenchBaseFromUri(reqId: String, uri: Uri) {
+        scope.launch {
+            var rawFile: File? = null
+            try {
+                val mime = (context.contentResolver.getType(uri) ?: "").lowercase()
+                val ext = when {
+                    mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
+                    mime.contains("webp") -> "webp"
+                    else -> "png"
+                }
+                val dst = File(fusionDir(), "src_${System.currentTimeMillis()}.$ext")
+                rawFile = dst
+                val copied = context.contentResolver.openInputStream(uri)?.use { ins ->
+                    FileOutputStream(dst).use { fos ->
+                        ins.copyTo(fos, 32 * 1024)
+                    }
+                } ?: 0L
+                if (copied <= 0L || !dst.exists() || dst.length() <= 0L) {
+                    throw IllegalStateException("读取选中图片失败，请重试")
+                }
+                val res = finalizeBaseImageFile(dst)
+                deliverCallback(reqId, res.toString())
+            } catch (t: Throwable) {
+                runCatching { rawFile?.delete() }
+                val msg = if (t is OutOfMemoryError) "图片分辨率过高，内存不足，请适当压缩后重试" else (t.message ?: "载入底图失败")
+                deliverCallback(reqId, JSONObject().put("ok", false).put("error", msg).toString())
+            }
+        }
+    }
+
     @JavascriptInterface
     fun prepareSelectionSource(reqId: String, imageSource: String) {
         scope.launch {
@@ -493,31 +771,21 @@ class HhuiNativeBridge(
                     }
                     else -> {
                         val req = Request.Builder().url(imageSource).get().build()
-                        val bytes = client.newCall(req).execute().use { r ->
-                            if (!r.isSuccessful) throw IllegalStateException("下载原图失败 (HTTP ${r.code})")
-                            r.body?.bytes() ?: ByteArray(0)
-                        }
-                        if (bytes.isEmpty()) throw IllegalStateException("下载原图为空")
                         val out = File(fusionDir(), "src_${System.currentTimeMillis()}.png")
-                        out.writeBytes(bytes)
+                        client.newCall(req).execute().use { r ->
+                            if (!r.isSuccessful) throw IllegalStateException("下载原图失败 (HTTP ${r.code})")
+                            val stream = r.body?.byteStream() ?: throw IllegalStateException("下载原图为空")
+                            FileOutputStream(out).use { fos -> stream.copyTo(fos, 32 * 1024) }
+                        }
+                        if (!out.exists() || out.length() <= 0L) throw IllegalStateException("下载原图为空")
                         out
                     }
                 }
-                val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(targetFile.absolutePath, boundsOpts)
-                if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {
-                    throw IllegalStateException("无法解析原图尺寸")
-                }
-                val res = JSONObject().apply {
-                    put("ok", true)
-                    put("sourcePath", targetFile.absolutePath)
-                    put("sourceUrl", Uri.fromFile(targetFile).toString())
-                    put("width", boundsOpts.outWidth)
-                    put("height", boundsOpts.outHeight)
-                }
+                val res = finalizeBaseImageFile(targetFile)
                 deliverCallback(reqId, res.toString())
-            } catch (e: Exception) {
-                deliverCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "准备原图失败").toString())
+            } catch (t: Throwable) {
+                val msg = if (t is OutOfMemoryError) "图片过大导致内存不足，请适当压缩后重试" else (t.message ?: "准备原图失败")
+                deliverCallback(reqId, JSONObject().put("ok", false).put("error", msg).toString())
             }
         }
     }
@@ -528,6 +796,7 @@ class HhuiNativeBridge(
             try {
                 val p = JSONObject(payloadJson)
                 val sourcePath = p.getString("sourcePath")
+                awaitPendingBase(sourcePath)
                 val rectObj = p.getJSONObject("rect")
                 val rawRect = SelectionFusionEngine.PixelRect.fromJson(rectObj)
                 val ratioLabel = p.optString("ratioLabel", "").takeIf { it.isNotBlank() }
@@ -541,19 +810,19 @@ class HhuiNativeBridge(
                     paddingRatio = paddingRatio,
                     outputFile = outFile
                 )
-                val cropBytes = outFile.readBytes()
-                val cropB64 = Base64.encodeToString(cropBytes, Base64.NO_WRAP)
+                val cropUri = Uri.fromFile(outFile).toString() + "?t=" + System.currentTimeMillis()
                 val res = JSONObject().apply {
                     put("ok", true)
                     put("cropPath", extracted.cropPath)
-                    put("cropUrl", Uri.fromFile(outFile).toString())
-                    put("cropBase64", cropB64)
-                    put("cropDataUrl", "data:image/png;base64,$cropB64")
+                    put("cropUrl", cropUri)
+                    put("cropBase64", "")
+                    put("cropDataUrl", cropUri)
                     put("context", extracted.context.toJson())
                 }
                 deliverCallback(reqId, res.toString())
-            } catch (e: Exception) {
-                deliverCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "提取选区失败").toString())
+            } catch (t: Throwable) {
+                val msg = if (t is OutOfMemoryError) "选区过大导致内存不足，请适当缩小选区" else (t.message ?: "提取选区失败")
+                deliverCallback(reqId, JSONObject().put("ok", false).put("error", msg).toString())
             }
         }
     }
@@ -564,6 +833,7 @@ class HhuiNativeBridge(
             try {
                 val p = JSONObject(payloadJson)
                 val ctx = SelectionFusionEngine.SelectionContext.fromJson(p.getJSONObject("selectionContext"))
+                awaitPendingBase(ctx.sourcePath)
                 val rawPatchPath = p.getString("patchPath").substringBefore("?")
                 val patchPath = if (rawPatchPath.startsWith("file://")) (Uri.parse(rawPatchPath).path ?: rawPatchPath) else rawPatchPath
                 val colorMatch = p.optBoolean("colorMatch", true)
@@ -583,8 +853,9 @@ class HhuiNativeBridge(
                     put("offset", fused.appliedOffset.toJson())
                 }
                 deliverCallback(reqId, res.toString())
-            } catch (e: Exception) {
-                deliverCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "本地重算融合失败").toString())
+            } catch (t: Throwable) {
+                val msg = if (t is OutOfMemoryError) "融合图像过大导致内存不足" else (t.message ?: "本地重算融合失败")
+                deliverCallback(reqId, JSONObject().put("ok", false).put("error", msg).toString())
             }
         }
     }

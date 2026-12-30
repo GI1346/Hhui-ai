@@ -6815,9 +6815,11 @@
           if (isAndroidBridge && typeof window.HhuiNative.prepareSelectionSource === 'function') {
             const info = await callNativeAsync('prepareSelectionSource', imageSource);
             wbState.basePath = info.sourcePath;
-            wbState.baseUrl = info.sourceUrl;
+            wbState.baseUrl = info.previewUrl || info.sourceUrl;
+            wbState.baseOrigUrl = info.sourceUrl;
             wbState.baseW = info.width;
             wbState.baseH = info.height;
+            if (info.downscaled) showToast(`超大图片已安全优化至 ${info.width}×${info.height}`);
           } else {
             const imgObj = await new Promise((res, rej) => {
               const im = new Image();
@@ -7032,9 +7034,17 @@
       }
 
       async function confirmSelectionAndAttach() {
+        const confirmBtn = document.getElementById('btnSelConfirm');
+        if (confirmBtn && confirmBtn.disabled) return;
+        const origBtnText = confirmBtn ? confirmBtn.textContent : '确认裁剪选区';
+        if (confirmBtn) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = '裁剪中…';
+        }
         try {
           let cropDataUrl = '';
           let cropBase64 = '';
+          let cropPath = '';
           let selContext = null;
 
           if (isAndroidBridge && typeof window.HhuiNative.extractSelectionNative === 'function') {
@@ -7044,8 +7054,9 @@
               ratioLabel: selState.ratioLabel,
               paddingRatio: 0.1
             }));
-            cropDataUrl = res.cropDataUrl;
-            cropBase64 = res.cropBase64;
+            cropDataUrl = res.cropUrl || res.cropDataUrl;
+            cropBase64 = res.cropBase64 || '';
+            cropPath = res.cropPath || '';
             selContext = res.context;
           } else {
             // Browser preview fallback
@@ -7079,6 +7090,7 @@
           // Save extracted crop & SelectionContext into standalone Inpaint Workbench
           wbState.cropDataUrl = cropDataUrl;
           wbState.cropBase64 = cropBase64;
+          wbState.cropPath = cropPath;
           wbState.annotatedCropDataUrl = '';
           wbState.annotatedCropBase64 = '';
           wbState.brushStrokes = [];
@@ -7088,6 +7100,11 @@
           showToast(`选区已裁剪（1.2×外扩，比例已自动对齐 ${state.ratio}）`);
         } catch (err) {
           showToast(err.message || '提取选区失败');
+        } finally {
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = origBtnText;
+          }
         }
       }
 
@@ -8312,8 +8329,37 @@
         document.getElementById('tabModeInpaint').addEventListener('click', () => switchAppMode('inpaint'));
 
         const wbBaseInput = document.getElementById('wbBaseFileInput');
-        document.getElementById('btnWbPickBase').addEventListener('click', () => wbBaseInput.click());
-        document.getElementById('wbEmptyBase')?.addEventListener('click', () => wbBaseInput.click());
+        async function triggerWorkbenchBasePick() {
+          if (isAndroidBridge && typeof window.HhuiNative.pickWorkbenchBaseImage === 'function') {
+            try {
+              const info = await callNativeAsync('pickWorkbenchBaseImage', '');
+              wbState.basePath = info.sourcePath;
+              wbState.baseUrl = info.previewUrl || info.sourceUrl;
+              wbState.baseOrigUrl = info.sourceUrl;
+              wbState.baseW = info.width;
+              wbState.baseH = info.height;
+              wbState.cropDataUrl = '';
+              wbState.cropBase64 = '';
+              wbState.annotatedCropDataUrl = '';
+              wbState.annotatedCropBase64 = '';
+              wbState.brushStrokes = [];
+              wbState.selectionContext = null;
+              wbState.candidates = [];
+              wbState.selectedCandId = null;
+              wbState.fusedUrl = '';
+              switchAppMode('inpaint');
+              if (info.downscaled) showToast(`超大图片已安全优化至 ${info.width}×${info.height}`);
+              openSelectionModalFromWorkbench();
+            } catch (err) {
+              const msg = (err && err.message) ? String(err.message) : '';
+              if (msg && msg !== 'cancelled') showToast(msg);
+            }
+          } else {
+            wbBaseInput.click();
+          }
+        }
+        document.getElementById('btnWbPickBase').addEventListener('click', triggerWorkbenchBasePick);
+        document.getElementById('wbEmptyBase')?.addEventListener('click', triggerWorkbenchBasePick);
         document.getElementById('btnWbDemoBase')?.addEventListener('click', () => {
           const demoBase = makeDemoImage('示例底图 · 咖啡馆人像', '3:4', '960x1280', 0);
           loadWorkbenchBase(demoBase, true);

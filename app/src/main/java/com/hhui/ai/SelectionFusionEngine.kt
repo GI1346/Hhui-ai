@@ -2,8 +2,11 @@ package com.hhui.ai
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.media.ExifInterface
 import android.graphics.Rect
 import org.json.JSONObject
 import java.io.File
@@ -355,6 +358,60 @@ object SelectionFusionEngine {
 
     // ==================== 3. Android Bitmap 选区提取与无损融合 ====================
 
+    private fun readExifOrientation(file: File): Int {
+        return try {
+            ExifInterface(file.absolutePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } catch (_: Throwable) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+    }
+
+    private fun isSwappedExif(orientation: Int): Boolean {
+        return orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
+            orientation == ExifInterface.ORIENTATION_ROTATE_270 ||
+            orientation == ExifInterface.ORIENTATION_TRANSPOSE ||
+            orientation == ExifInterface.ORIENTATION_TRANSVERSE
+    }
+
+    private fun buildExifMatrix(orientation: Int): Matrix {
+        val m = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> m.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> m.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { m.postRotate(90f); m.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_TRANSVERSE -> { m.postRotate(270f); m.postScale(-1f, 1f) }
+        }
+        return m
+    }
+
+    private fun mapOrientedRectToRaw(r: PixelRect, rawW: Int, rawH: Int, orientation: Int): Rect {
+        val x = r.x
+        val y = r.y
+        val w = r.w
+        val h = r.h
+        val raw = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> Rect(y, rawH - (x + w), y + h, rawH - x)
+            ExifInterface.ORIENTATION_ROTATE_180 -> Rect(rawW - (x + w), rawH - (y + h), rawW - x, rawH - y)
+            ExifInterface.ORIENTATION_ROTATE_270 -> Rect(rawW - (y + h), x, rawW - y, x + w)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> Rect(rawW - (x + w), y, rawW - x, y + h)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> Rect(x, rawH - (y + h), x + w, rawH - y)
+            ExifInterface.ORIENTATION_TRANSPOSE -> Rect(y, x, y + h, x + w)
+            ExifInterface.ORIENTATION_TRANSVERSE -> Rect(rawW - (y + h), rawH - (x + w), rawW - y, rawH - x)
+            else -> Rect(x, y, x + w, y + h)
+        }
+        val left = raw.left.coerceIn(0, max(0, rawW - 1))
+        val top = raw.top.coerceIn(0, max(0, rawH - 1))
+        val right = raw.right.coerceIn(left + 1, rawW)
+        val bottom = raw.bottom.coerceIn(top + 1, rawH)
+        return Rect(left, top, right, bottom)
+    }
+
     fun extractSelection(
         sourceFile: File,
         rawRect: PixelRect,
@@ -363,30 +420,66 @@ object SelectionFusionEngine {
         outputFile: File
     ): ExtractResult {
         require(sourceFile.exists()) { "原图文件不存在: ${sourceFile.absolutePath}" }
-        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
-        val srcBitmap = BitmapFactory.decodeFile(sourceFile.absolutePath, opts)
-            ?: throw IllegalStateException("无法解码原图文件")
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(sourceFile.absolutePath, boundsOpts)
+        val rawW = boundsOpts.outWidth
+        val rawH = boundsOpts.outHeight
+        if (rawW <= 0 || rawH <= 0) {
+            throw IllegalStateException("无法解析原图尺寸")
+        }
+        val orientation = readExifOrientation(sourceFile)
+        val orientedW = if (isSwappedExif(orientation)) rawH else rawW
+        val orientedH = if (isSwappedExif(orientation)) rawW else rawH
+        val bounds = PixelSize(orientedW, orientedH)
+
+        val ratio = ratioValueOf(ratioLabel)
+        val locked = if (ratio != null) fitRectToRatio(rawRect, ratio) else rawRect
+        val rect = clampRect(locked, bounds)
+        val padded = computePaddedRect(rect, bounds, paddingRatio)
+
+        if (min(padded.w, padded.h) < FUSION_MIN_EDGE) {
+            throw IllegalArgumentException("选区太小（短边至少 ${FUSION_MIN_EDGE}px），请重新框选")
+        }
+        if (padded.w.toLong() * padded.h.toLong() > FUSION_MAX_PIXELS) {
+            throw IllegalArgumentException("选区面积超出上限，请适当缩小选区")
+        }
+
+        val rawCropR = mapOrientedRectToRaw(padded, rawW, rawH, orientation)
+        var rawPatch: Bitmap? = null
         var cropBitmap: Bitmap? = null
+        var fullSrcBitmap: Bitmap? = null
         try {
-            val bounds = PixelSize(srcBitmap.width, srcBitmap.height)
-            val ratio = ratioValueOf(ratioLabel)
-            val locked = if (ratio != null) fitRectToRatio(rawRect, ratio) else rawRect
-            val rect = clampRect(locked, bounds)
-            val padded = computePaddedRect(rect, bounds, paddingRatio)
-
-            if (min(padded.w, padded.h) < FUSION_MIN_EDGE) {
-                throw IllegalArgumentException("选区太小（短边至少 ${FUSION_MIN_EDGE}px），请重新框选")
+            // 直接用 BitmapRegionDecoder 解码原始未旋转区域，再仅旋转这一小块选区（极速、零整图解码）
+            rawPatch = try {
+                @Suppress("DEPRECATION")
+                val decoder = BitmapRegionDecoder.newInstance(sourceFile.absolutePath, false)
+                try {
+                    val regOpts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
+                    decoder?.decodeRegion(rawCropR, regOpts)
+                } finally {
+                    decoder?.recycle()
+                }
+            } catch (_: Throwable) {
+                null
             }
-            if (padded.w.toLong() * padded.h.toLong() > FUSION_MAX_PIXELS) {
-                throw IllegalArgumentException("选区面积超出上限，请适当缩小选区")
+
+            if (rawPatch == null) {
+                val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
+                fullSrcBitmap = BitmapFactory.decodeFile(sourceFile.absolutePath, opts)
+                    ?: throw IllegalStateException("无法解码原图文件")
+                val tmp = Bitmap.createBitmap(rawCropR.width(), rawCropR.height(), Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(tmp)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                canvas.drawBitmap(fullSrcBitmap, rawCropR, Rect(0, 0, rawCropR.width(), rawCropR.height()), paint)
+                rawPatch = tmp
             }
 
-            cropBitmap = Bitmap.createBitmap(padded.w, padded.h, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(cropBitmap)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            val srcR = Rect(padded.x, padded.y, padded.x + padded.w, padded.y + padded.h)
-            val dstR = Rect(0, 0, padded.w, padded.h)
-            canvas.drawBitmap(srcBitmap, srcR, dstR, paint)
+            val exifMat = buildExifMatrix(orientation)
+            cropBitmap = if (!exifMat.isIdentity) {
+                Bitmap.createBitmap(rawPatch, 0, 0, rawPatch.width, rawPatch.height, exifMat, true)
+            } else {
+                rawPatch
+            }
 
             outputFile.parentFile?.mkdirs()
             FileOutputStream(outputFile).use { fos ->
@@ -397,16 +490,17 @@ object SelectionFusionEngine {
 
             val ctx = SelectionContext(
                 sourcePath = sourceFile.absolutePath,
-                sourceWidth = srcBitmap.width,
-                sourceHeight = srcBitmap.height,
+                sourceWidth = bounds.w,
+                sourceHeight = bounds.h,
                 rect = rect,
                 paddedRect = padded,
                 paddingRatio = paddingRatio
             )
             return ExtractResult(cropPath = outputFile.absolutePath, context = ctx)
         } finally {
-            cropBitmap?.recycle()
-            srcBitmap.recycle()
+            if (cropBitmap != null && cropBitmap !== rawPatch) cropBitmap.recycle()
+            rawPatch?.recycle()
+            fullSrcBitmap?.recycle()
         }
     }
 
@@ -421,10 +515,23 @@ object SelectionFusionEngine {
         require(patches.size <= FUSION_MAX_PATCHES) { "局部修改图最多支持 $FUSION_MAX_PATCHES 张" }
 
         val decodeOpts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
-        val srcBitmap = BitmapFactory.decodeFile(sourceFile.absolutePath, decodeOpts)
+        val mutableDecodeOpts = BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inMutable = true
+        }
+        val srcOrientation = readExifOrientation(sourceFile)
+        val exifMat = buildExifMatrix(srcOrientation)
+        val srcBitmap = BitmapFactory.decodeFile(sourceFile.absolutePath, if (exifMat.isIdentity) mutableDecodeOpts else decodeOpts)
             ?: throw IllegalStateException("无法解码原图文件")
-        val canvasBitmap = srcBitmap.copy(Bitmap.Config.ARGB_8888, true)
-        srcBitmap.recycle()
+        val canvasBitmap = if (!exifMat.isIdentity) {
+            val rotated = Bitmap.createBitmap(srcBitmap, 0, 0, srcBitmap.width, srcBitmap.height, exifMat, true)
+            srcBitmap.recycle()
+            if (rotated.isMutable) rotated else rotated.copy(Bitmap.Config.ARGB_8888, true).also { rotated.recycle() }
+        } else if (srcBitmap.isMutable) {
+            srcBitmap
+        } else {
+            srcBitmap.copy(Bitmap.Config.ARGB_8888, true).also { srcBitmap.recycle() }
+        }
 
         var lastOffset = RgbOffset(0, 0, 0)
         try {
